@@ -1,0 +1,14 @@
+{
+  "name": "vyapardesk",
+  "version": "1.0.0",
+  "private": true,
+  "description": "VyaparDesk MERN Business Management Application",
+  "scripts": {
+    "dev:frontend": "npm --prefix frontend run dev",
+    "dev:backend": "npm --prefix backend run dev",
+    "dev": "node -e \"const { spawn } = require('child_process'); const opts = { stdio: 'inherit', shell: true }; spawn('npm', ['run', 'dev:backend'], opts); spawn('npm', ['run', 'dev:frontend'], opts);\"",
+    "build": "npm --prefix frontend run build",
+    "lint": "npm --prefix frontend run lint",
+    "test": "npm --prefix backend test"
+  }
+}
