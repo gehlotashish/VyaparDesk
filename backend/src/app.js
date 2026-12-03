@@ -19,24 +19,34 @@ const app = express();
 
 const allowedOrigins = (process.env.FRONTEND_URL || 'http://localhost:5173')
   .split(',')
-  .map((origin) => origin.trim())
+  .map((origin) => origin.trim().replace(/\/+$/, ''))
   .filter(Boolean);
 
 const isDevLocalOrigin = (origin) =>
   process.env.NODE_ENV !== 'production' &&
   /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i.test(origin);
 
-app.use(
-  cors({
-    origin: (origin, callback) => {
-      if (!origin || allowedOrigins.includes(origin) || isDevLocalOrigin(origin)) {
-        return callback(null, true);
-      }
-      return callback(new Error(`Origin ${origin} not allowed by CORS`));
-    },
-    credentials: true,
-  })
-);
+const isAllowedVercelPreview = (origin) =>
+  /^https:\/\/vyapar-?desk[a-z0-9-]*\.vercel\.app$/i.test(origin);
+
+const corsOptions = {
+  origin: (origin, callback) => {
+    const cleanOrigin = origin ? origin.replace(/\/+$/, '') : '';
+    if (
+      !cleanOrigin ||
+      allowedOrigins.includes(cleanOrigin) ||
+      isDevLocalOrigin(cleanOrigin) ||
+      isAllowedVercelPreview(cleanOrigin)
+    ) {
+      return callback(null, true);
+    }
+    return callback(new Error(`Origin ${origin} not allowed by CORS`));
+  },
+  credentials: true,
+};
+
+app.use(cors(corsOptions));
+app.options('*', cors(corsOptions));
 
 app.use(express.json({ limit: '1mb' }));
 app.use(express.urlencoded({ extended: true }));
