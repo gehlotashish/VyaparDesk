@@ -1,138 +1,437 @@
-.ai-badge-pill {
+/* ==========================================================================
+   VyaparDesk — AI Business Intelligence (SaaS Analytics Theme)
+   Palette: Navy #102447 | Orange #FF8500 | Surface #FFFFFF | Bg #F5F7FC
+   ========================================================================== */
+
+.bi-page {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+}
+
+/* Header */
+.bi-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+
+.bi-title-row {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  flex-wrap: wrap;
+}
+
+.bi-title {
+  margin: 0;
+  font-size: 1.45rem;
+  font-weight: 700;
+  color: #102447;
+  letter-spacing: -0.02em;
+}
+
+.bi-live-pill {
   display: inline-flex;
   align-items: center;
-  gap: 0.35rem;
-  padding: 0.28rem 0.7rem;
+  gap: 0.38rem;
+  padding: 0.22rem 0.62rem;
   border-radius: 999px;
-  font-size: 0.75rem;
+  font-size: 0.72rem;
   font-weight: 600;
-  background: linear-gradient(135deg, rgba(16, 36, 71, 0.08), rgba(255, 133, 0, 0.14));
   color: #102447;
-  border: 1px solid rgba(255, 133, 0, 0.3);
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
 }
 
-.ai-grid-2 {
+.bi-live-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #ff8500;
+}
+
+.bi-subtitle {
+  margin: 0.28rem 0 0;
+  font-size: 0.875rem;
+  color: #64748b;
+}
+
+.bi-header-right {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  flex-wrap: wrap;
+}
+
+.bi-timestamp {
+  font-size: 0.76rem;
+  color: #64748b;
+  margin-right: 0.25rem;
+}
+
+/* KPI Grid */
+.bi-kpi-grid {
   display: grid;
-  grid-template-columns: 1.55fr 1fr;
-  gap: 1.25rem;
-  margin-bottom: 1.25rem;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 1rem;
 }
 
-.ai-grid-equal {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 1.25rem;
-  margin-bottom: 1.25rem;
+@media (max-width: 1100px) {
+  .bi-kpi-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
 
-@media (max-width: 1024px) {
-  .ai-grid-2,
-  .ai-grid-equal {
+@media (max-width: 600px) {
+  .bi-kpi-grid {
     grid-template-columns: 1fr;
   }
 }
 
-.ai-card-header {
+.bi-kpi-card {
+  background: #ffffff;
+  border: 1px solid #e5e7eb;
+  border-radius: 14px;
+  padding: 1.15rem 1.25rem;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 0.65rem;
+  transition: border-color 0.18s ease, box-shadow 0.18s ease, transform 0.18s ease;
+}
+
+.bi-kpi-card:hover {
+  border-color: #cbd5e1;
+  box-shadow: 0 6px 18px rgba(16, 36, 71, 0.05);
+  transform: translateY(-1px);
+}
+
+.bi-kpi-top {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 0.75rem;
-  margin-bottom: 1rem;
-  flex-wrap: wrap;
+  gap: 0.5rem;
 }
 
-.ai-card-title {
+.bi-kpi-label {
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: #64748b;
+}
+
+.bi-kpi-icon {
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+  background: #f5f7fc;
+  color: #102447;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.bi-kpi-value {
+  font-size: 1.55rem;
+  font-weight: 700;
+  color: #102447;
+  letter-spacing: -0.02em;
+  line-height: 1.15;
+}
+
+.bi-kpi-meta {
+  font-size: 0.76rem;
+  color: #64748b;
+}
+
+.bi-kpi-meta strong {
+  color: #102447;
+  font-weight: 600;
+}
+
+.bi-kpi-meta.accent strong {
+  color: #ff8500;
+}
+
+/* Base Surface Card */
+.bi-card {
+  background: #ffffff;
+  border: 1px solid #e5e7eb;
+  border-radius: 14px;
+  padding: 1.25rem 1.35rem;
+}
+
+.bi-card-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+  flex-wrap: wrap;
+  margin-bottom: 1rem;
+}
+
+.bi-card-title {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 700;
+  color: #102447;
   display: flex;
   align-items: center;
   gap: 0.5rem;
-  font-size: 1.02rem;
+}
+
+.bi-card-sub {
+  margin: 0.2rem 0 0;
+  font-size: 0.8rem;
+  color: #64748b;
+}
+
+/* VyaparAI Business Copilot */
+.bi-copilot-controls {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.bi-status-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.3rem 0.65rem;
+  border-radius: 999px;
+  font-size: 0.74rem;
+  font-weight: 600;
+  background: #f5f7fc;
+  color: #475569;
+  border: 1px solid #e2e8f0;
+}
+
+.bi-status-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #94a3b8;
+}
+
+.bi-status-tag.online .bi-status-dot {
+  background: #ff8500;
+}
+
+.bi-status-tag.online {
+  color: #102447;
+}
+
+.bi-model-select {
+  background: #f8fafc;
+  color: #102447;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  padding: 0.36rem 0.65rem;
+  font-size: 0.78rem;
+  font-weight: 600;
+  cursor: pointer;
+  outline: none;
+}
+
+.bi-model-select:focus {
+  border-color: #ff8500;
+}
+
+.bi-copilot-form {
+  display: flex;
+  gap: 0.6rem;
+  align-items: center;
+}
+
+@media (max-width: 640px) {
+  .bi-copilot-form {
+    flex-direction: column;
+    align-items: stretch;
+  }
+}
+
+.bi-copilot-input {
+  flex: 1;
+  padding: 0.75rem 1rem;
+  border-radius: 10px;
+  border: 1px solid #e2e8f0;
+  background: #f8fafc;
+  color: #102447;
+  font-size: 0.9rem;
+  outline: none;
+  transition: border-color 0.15s ease, background 0.15s ease, box-shadow 0.15s ease;
+}
+
+.bi-copilot-input::placeholder {
+  color: #94a3b8;
+}
+
+.bi-copilot-input:focus {
+  border-color: #ff8500;
+  background: #ffffff;
+  box-shadow: 0 0 0 3px rgba(255, 133, 0, 0.1);
+}
+
+.bi-chips {
+  display: flex;
+  gap: 0.45rem;
+  flex-wrap: wrap;
+  margin-top: 0.75rem;
+}
+
+.bi-chip {
+  background: #f8fafc;
+  color: #475569;
+  border: 1px solid #e2e8f0;
+  border-radius: 999px;
+  padding: 0.32rem 0.78rem;
+  font-size: 0.77rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.bi-chip:hover {
+  background: #ffffff;
+  border-color: #ff8500;
+  color: #102447;
+}
+
+.bi-answer-box {
+  margin-top: 1rem;
+  padding: 1rem 1.1rem;
+  border-radius: 10px;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-left: 3px solid #ff8500;
+  font-size: 0.88rem;
+  line-height: 1.6;
+  color: #1e293b;
+  white-space: pre-wrap;
+}
+
+.bi-answer-meta {
+  font-size: 0.73rem;
   font-weight: 700;
   color: #102447;
-  margin: 0;
+  margin-bottom: 0.35rem;
 }
 
-.ai-card-subtitle {
-  font-size: 0.82rem;
+/* Two-Column Grids */
+.bi-grid-analytics {
+  display: grid;
+  grid-template-columns: 1.55fr 1fr;
+  gap: 1.25rem;
+}
+
+.bi-grid-equal {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1.25rem;
+}
+
+@media (max-width: 1024px) {
+  .bi-grid-analytics,
+  .bi-grid-equal {
+    grid-template-columns: 1fr;
+  }
+}
+
+.bi-chart-legend {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  font-size: 0.78rem;
   color: #64748b;
-  margin: 0.15rem 0 0;
 }
 
-.ai-action-list {
+.bi-legend-dot {
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  margin-right: 0.35rem;
+}
+
+/* Action Plan List */
+.bi-action-list {
   display: flex;
   flex-direction: column;
-  gap: 0.75rem;
+  gap: 0.7rem;
 }
 
-.ai-action-item {
+.bi-action-item {
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
   gap: 0.75rem;
-  padding: 0.85rem 1rem;
-  border-radius: 12px;
+  padding: 0.85rem 0.95rem;
+  border-radius: 10px;
   background: #f8fafc;
   border: 1px solid #e2e8f0;
-  border-left: 4px solid #102447;
 }
 
-.ai-action-item.high {
-  border-left-color: #dc2626;
-  background: #fef2f2;
+.bi-action-item.high {
+  border-left: 3px solid #ff8500;
 }
 
-.ai-action-item.medium {
-  border-left-color: #ff8500;
-  background: #fff7ed;
+.bi-action-item.medium,
+.bi-action-item.positive {
+  border-left: 3px solid #102447;
 }
 
-.ai-action-item.positive {
-  border-left-color: #16a34a;
-  background: #f0fdf4;
-}
-
-.ai-action-title {
-  font-size: 0.9rem;
-  font-weight: 700;
-  color: #0f172a;
+.bi-action-title {
   margin: 0 0 0.2rem;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: #102447;
 }
 
-.ai-action-detail {
-  font-size: 0.8rem;
-  color: #475569;
+.bi-action-detail {
   margin: 0;
-  line-height: 1.4;
+  font-size: 0.78rem;
+  color: #64748b;
+  line-height: 1.45;
 }
 
-.ai-sim-box {
+/* Simulator */
+.bi-sim-box {
   display: flex;
   flex-direction: column;
   gap: 1rem;
 }
 
-.ai-slider-row {
+.bi-slider-row {
   display: flex;
   flex-direction: column;
   gap: 0.35rem;
 }
 
-.ai-slider-label {
+.bi-slider-label {
   display: flex;
   justify-content: space-between;
-  font-size: 0.84rem;
+  font-size: 0.82rem;
   font-weight: 600;
-  color: #1e293b;
+  color: #334155;
 }
 
-.ai-slider-input {
+.bi-slider-label strong {
+  color: #102447;
+}
+
+.bi-slider-input {
   width: 100%;
   accent-color: #ff8500;
   cursor: pointer;
 }
 
-.ai-sim-result {
-  background: linear-gradient(135deg, #102447 0%, #1b3a6f 100%);
-  color: #ffffff;
+.bi-sim-result {
+  background: #f5f7fc;
+  border: 1px solid #e2e8f0;
   border-radius: 12px;
   padding: 1rem 1.15rem;
   display: flex;
@@ -142,209 +441,49 @@
   flex-wrap: wrap;
 }
 
-.ai-sim-result-label {
-  font-size: 0.78rem;
-  color: #cbd5e1;
+.bi-sim-result-label {
+  font-size: 0.76rem;
+  color: #64748b;
   margin: 0 0 0.2rem;
 }
 
-.ai-sim-result-value {
-  font-size: 1.45rem;
-  font-weight: 800;
-  color: #ffffff;
+.bi-sim-result-value {
+  font-size: 1.4rem;
+  font-weight: 700;
+  color: #102447;
   margin: 0;
 }
 
-.ai-sim-delta {
-  background: rgba(255, 133, 0, 0.2);
-  border: 1px solid rgba(255, 133, 0, 0.45);
-  color: #ffb86c;
-  padding: 0.3rem 0.7rem;
+.bi-sim-delta {
+  background: #fff7ed;
+  border: 1px solid #fed7aa;
+  color: #c2410c;
+  padding: 0.3rem 0.72rem;
   border-radius: 999px;
-  font-size: 0.8rem;
+  font-size: 0.78rem;
   font-weight: 700;
 }
 
-.ai-chart-legend {
-  display: flex;
+/* Subtle Priority Pills */
+.bi-pill {
+  display: inline-flex;
   align-items: center;
-  gap: 1rem;
-  font-size: 0.8rem;
+  padding: 0.2rem 0.58rem;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 600;
+  background: #f1f5f9;
   color: #475569;
 }
 
-.ai-legend-dot {
-  display: inline-block;
-  width: 10px;
-  height: 10px;
-  border-radius: 50%;
-  margin-right: 0.35rem;
-}
-
-/* VyaparAI Gemini Copilot Card — Clean VyaparDesk White Card */
-.ai-copilot-card {
-  background: #ffffff;
-  color: #0f172a;
-  border: 1px solid #e2e8f0;
-  border-top: 3px solid #ff8500;
-  border-radius: 14px;
-  padding: 1.25rem 1.35rem;
-  margin-bottom: 1.25rem;
-  box-shadow: 0 2px 10px rgba(16, 36, 71, 0.04);
-}
-
-.ai-copilot-top {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 1rem;
-  flex-wrap: wrap;
-  margin-bottom: 1rem;
-}
-
-.ai-copilot-title-wrap {
-  display: flex;
-  align-items: center;
-  gap: 0.7rem;
-}
-
-.ai-copilot-icon {
-  width: 38px;
-  height: 38px;
-  border-radius: 10px;
-  background: rgba(255, 133, 0, 0.12);
-  color: #ff8500;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-}
-
-.ai-copilot-title {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  margin: 0;
-  font-size: 1.05rem;
-  font-weight: 700;
-  color: #102447;
-}
-
-.ai-copilot-sub {
-  margin: 0.15rem 0 0;
-  font-size: 0.82rem;
-  color: #64748b;
-}
-
-.ai-copilot-controls {
-  display: flex;
-  align-items: center;
-  gap: 0.55rem;
-  flex-wrap: wrap;
-}
-
-.ai-status-chip {
-  font-size: 0.75rem;
-  font-weight: 600;
-  padding: 0.32rem 0.7rem;
-  border-radius: 999px;
-  background: #fef3c7;
-  color: #92400e;
-  border: 1px solid #fde68a;
-}
-
-.ai-status-chip.live {
-  background: #ecfdf5;
-  color: #15803d;
-  border: 1px solid #bbf7d0;
-}
-
-.ai-model-select {
-  background: #f8fafc;
-  color: #102447;
-  border: 1px solid #cbd5e1;
-  border-radius: 8px;
-  padding: 0.38rem 0.65rem;
-  font-size: 0.8rem;
-  font-weight: 600;
-  cursor: pointer;
-  outline: none;
-}
-
-.ai-model-select:focus {
-  border-color: #ff8500;
-}
-
-.ai-copilot-form {
-  display: flex;
-  gap: 0.6rem;
-  flex-wrap: wrap;
-}
-
-.ai-copilot-input {
-  flex: 1;
-  min-width: 240px;
-  padding: 0.68rem 0.95rem;
-  border-radius: 10px;
-  border: 1px solid #cbd5e1;
-  background: #f8fafc;
-  color: #0f172a;
-  font-size: 0.9rem;
-  outline: none;
-  transition: border-color 0.15s ease, background 0.15s ease, box-shadow 0.15s ease;
-}
-
-.ai-copilot-input::placeholder {
-  color: #94a3b8;
-}
-
-.ai-copilot-input:focus {
-  border-color: #ff8500;
-  background: #ffffff;
-  box-shadow: 0 0 0 3px rgba(255, 133, 0, 0.12);
-}
-
-.ai-quick-chips {
-  display: flex;
-  gap: 0.5rem;
-  flex-wrap: wrap;
-  margin-top: 0.75rem;
-}
-
-.ai-chip-btn {
-  background: #f1f5f9;
-  color: #334155;
-  border: 1px solid #e2e8f0;
-  border-radius: 999px;
-  padding: 0.32rem 0.8rem;
-  font-size: 0.78rem;
-  font-weight: 500;
-  cursor: pointer;
-  transition: all 0.15s ease;
-}
-
-.ai-chip-btn:hover {
+.bi-pill.high {
   background: #fff7ed;
-  border-color: #fdba74;
   color: #c2410c;
+  border: 1px solid #fed7aa;
 }
 
-.ai-answer-box {
-  margin-top: 0.95rem;
-  padding: 0.95rem 1.05rem;
-  border-radius: 10px;
-  background: #f8fafc;
-  border: 1px solid #e2e8f0;
-  border-left: 4px solid #102447;
-  font-size: 0.88rem;
-  line-height: 1.6;
-  color: #1e293b;
-  white-space: pre-wrap;
-}
-
-.ai-answer-meta {
-  font-size: 0.74rem;
-  color: #ff8500;
-  margin-bottom: 0.35rem;
-  font-weight: 700;
+.bi-pill.medium {
+  background: #f5f7fc;
+  color: #102447;
+  border: 1px solid #cbd5e1;
 }
