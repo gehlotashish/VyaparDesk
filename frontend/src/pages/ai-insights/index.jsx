@@ -297,20 +297,21 @@ const AIInsights = () => {
       {/* VyaparAI (Google Gemini) Live Copilot */}
       <div className="ai-copilot-card">
         <div className="ai-copilot-top">
-          <div>
-            <h2 className="ai-copilot-title">
-              <Sparkles size={19} color="#FF8500" />
-              Ask VyaparAI — Business Copilot
-            </h2>
-            <p style={{ margin: '0.2rem 0 0', fontSize: '0.8rem', color: '#cbd5e1' }}>
-              Apne shop ke live MongoDB data ke baare mein Hinglish ya English mein kuch bhi poochein
-            </p>
+          <div className="ai-copilot-title-wrap">
+            <div className="ai-copilot-icon">
+              <Sparkles size={19} />
+            </div>
+            <div>
+              <h2 className="ai-copilot-title">Ask VyaparAI — Business Copilot</h2>
+              <p className="ai-copilot-sub">
+                Apne shop ke live data ke baare mein Hinglish ya English mein kuch bhi poochein
+              </p>
+            </div>
           </div>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', flexWrap: 'wrap' }}>
+
+          <div className="ai-copilot-controls">
             <span className={`ai-status-chip ${aiStatus.configured ? 'live' : ''}`}>
-              {aiStatus.configured
-                ? '🟢 Gemini AI Connected'
-                : '🟡 Smart Fallback Mode (Add GEMINI_API_KEY in backend/.env)'}
+              {aiStatus.configured ? '🟢 Gemini AI Connected' : '🟡 Local Smart Mode'}
             </span>
             <select
               className="ai-model-select"
@@ -328,7 +329,7 @@ const AIInsights = () => {
             </select>
             <button
               type="button"
-              className="vd-btn vd-btn-primary vd-btn-sm"
+              className="vd-btn vd-btn-navy vd-btn-sm"
               onClick={handleGenerateAiBrief}
               disabled={aiLoading}
             >
@@ -379,7 +380,7 @@ const AIInsights = () => {
 
         {aiAnswer && (
           <div className="ai-answer-box">
-            <div style={{ fontSize: '0.73rem', color: '#ffb86c', marginBottom: '0.35rem', fontWeight: 600 }}>
+            <div className="ai-answer-meta">
               {aiSource === 'gemini'
                 ? `✨ Answered by Google Gemini (${aiUsedModel || selectedModel})`
                 : '⚡ Answered by VyaparAI Local Engine'}
