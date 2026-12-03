@@ -22,6 +22,7 @@ import {
   Sparkles,
   TrendingUp,
 } from 'lucide-react';
+import StatCard from '../../components/common/StatCard';
 import { useToast } from '../../context/ToastContext';
 import {
   getExpenses,
@@ -249,24 +250,21 @@ const AIInsights = () => {
   };
 
   return (
-    <div className="vd-page bi-page">
-      {/* 1. Compact Header */}
-      <div className="bi-header">
-        <div>
-          <div className="bi-title-row">
-            <h1 className="bi-title">AI Business Intelligence</h1>
-            <span className="bi-live-pill">
-              <span className="bi-live-dot" />
-              Live
-            </span>
+    <div className="vd-page">
+      {/* 1. Native VyaparDesk Page Header */}
+      <div className="vd-page-header">
+        <div className="vd-page-title-block">
+          <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
+            <h1>AI Business Intelligence</h1>
+            <span className="vd-badge vd-badge-info">Live</span>
           </div>
-          <p className="bi-subtitle">
+          <p>
             Understand your business performance, predict demand, and make smarter decisions.
           </p>
         </div>
 
-        <div className="bi-header-right">
-          <span className="bi-timestamp">Updated {lastUpdated}</span>
+        <div className="vd-page-actions">
+          <span style={{ fontSize: 12.5, color: '#64748b' }}>Updated {lastUpdated}</span>
           <button
             type="button"
             className="vd-btn vd-btn-outline vd-btn-sm"
@@ -282,87 +280,56 @@ const AIInsights = () => {
         </div>
       </div>
 
-      {/* 2. Four Uniform KPI Cards */}
-      <div className="bi-kpi-grid">
-        <div className="bi-kpi-card">
-          <div className="bi-kpi-top">
-            <span className="bi-kpi-label">7-Day Revenue Forecast</span>
-            <span className="bi-kpi-icon">
-              <TrendingUp size={16} />
-            </span>
-          </div>
-          <div className="bi-kpi-value">{formatCurrency(forecast.projected7DayRevenue)}</div>
-          <div className={`bi-kpi-meta ${forecast.trendPercent > 0 ? 'accent' : ''}`}>
-            <strong>
-              {forecast.trendPercent >= 0 ? '+' : ''}
-              {forecast.trendPercent}%
-            </strong>{' '}
-            vs previous 7 days
-          </div>
-        </div>
-
-        <div className="bi-kpi-card">
-          <div className="bi-kpi-top">
-            <span className="bi-kpi-label">Estimated Net Profit</span>
-            <span className="bi-kpi-icon">
-              <Brain size={16} />
-            </span>
-          </div>
-          <div className="bi-kpi-value">{formatCurrency(forecast.projected7DayProfit)}</div>
-          <div className="bi-kpi-meta">
-            <strong>{forecast.grossMarginPercent}%</strong> avg gross margin
-          </div>
-        </div>
-
-        <div className="bi-kpi-card">
-          <div className="bi-kpi-top">
-            <span className="bi-kpi-label">Stockout Risk</span>
-            <span className="bi-kpi-icon">
-              <AlertTriangle size={16} />
-            </span>
-          </div>
-          <div className="bi-kpi-value">{stock.atRisk.length}</div>
-          <div className={`bi-kpi-meta ${criticalStockCount > 0 ? 'accent' : ''}`}>
-            <strong>{criticalStockCount}</strong> critical,{' '}
-            <strong>{Math.max(0, stock.atRisk.length - criticalStockCount)}</strong> warning
-          </div>
-        </div>
-
-        <div className="bi-kpi-card">
-          <div className="bi-kpi-top">
-            <span className="bi-kpi-label">Capital Locked in Inventory</span>
-            <span className="bi-kpi-icon">
-              <PackageX size={16} />
-            </span>
-          </div>
-          <div className="bi-kpi-value">{formatCurrency(deadStockTotal)}</div>
-          <div className="bi-kpi-meta">
-            <strong>{stock.deadStock.length}</strong> slow-moving SKU
-            {stock.deadStock.length === 1 ? '' : 's'} (30d)
-          </div>
-        </div>
+      {/* 2. Native VyaparDesk StatCards */}
+      <div className="vd-stats-grid">
+        <StatCard
+          icon={TrendingUp}
+          label="7-Day Revenue Forecast"
+          value={formatCurrency(forecast.projected7DayRevenue)}
+          subtext={`${forecast.trendPercent >= 0 ? '+' : ''}${forecast.trendPercent}% vs previous 7 days`}
+          tone="navy"
+        />
+        <StatCard
+          icon={Brain}
+          label="Estimated Net Profit"
+          value={formatCurrency(forecast.projected7DayProfit)}
+          subtext={`${forecast.grossMarginPercent}% avg gross margin`}
+          tone="green"
+        />
+        <StatCard
+          icon={AlertTriangle}
+          label="Stockout Risk"
+          value={stock.atRisk.length}
+          subtext={`${criticalStockCount} critical, ${Math.max(0, stock.atRisk.length - criticalStockCount)} warning`}
+          tone="orange"
+        />
+        <StatCard
+          icon={PackageX}
+          label="Capital Locked in Inventory"
+          value={formatCurrency(deadStockTotal)}
+          subtext={`${stock.deadStock.length} slow-moving SKU${stock.deadStock.length === 1 ? '' : 's'} (30d)`}
+          tone="blue"
+        />
       </div>
 
       {/* 3. VyaparAI Business Copilot */}
-      <div className="bi-card">
-        <div className="bi-card-head">
+      <div className="vd-surface-card">
+        <div className="vd-card-head">
           <div>
-            <h2 className="bi-card-title">
-              <Sparkles size={17} color="#FF8500" />
+            <h2>
+              <Sparkles size={17} color="#ff8500" style={{ verticalAlign: 'text-bottom', marginRight: 6 }} />
               VyaparAI Business Copilot
             </h2>
-            <p className="bi-card-sub">
-              Ask questions about your sales, inventory, profit, or pending payments
-            </p>
+            <p>Ask questions about your sales, inventory, profit, or pending payments</p>
           </div>
 
-          <div className="bi-copilot-controls">
-            <span className={`bi-status-tag ${aiStatus.configured ? 'online' : ''}`}>
-              <span className="bi-status-dot" />
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+            <span className={`vd-badge ${aiStatus.configured ? 'vd-badge-success' : 'vd-badge-info'}`}>
               {aiStatus.configured ? 'Online • Gemini AI' : 'Local Smart Mode'}
             </span>
             <select
-              className="bi-model-select"
+              className="vd-select"
+              style={{ width: 'auto', padding: '6px 10px', fontSize: 12.5 }}
               value={selectedModel}
               onChange={(e) => setSelectedModel(e.target.value)}
               disabled={aiLoading}
@@ -386,10 +353,11 @@ const AIInsights = () => {
           </div>
         </div>
 
-        <form className="bi-copilot-form" onSubmit={(e) => handleAskAi(e)}>
+        <form className="ai-copilot-form" onSubmit={(e) => handleAskAi(e)}>
           <input
             type="text"
-            className="bi-copilot-input"
+            className="vd-input"
+            style={{ flex: 1 }}
             placeholder="Ask anything about your business performance, stock, or Udhaar..."
             value={aiQuestion}
             onChange={(e) => setAiQuestion(e.target.value)}
@@ -399,19 +367,18 @@ const AIInsights = () => {
             type="submit"
             className="vd-btn vd-btn-primary"
             disabled={aiLoading || !aiQuestion.trim()}
-            style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem', padding: '0.72rem 1.2rem' }}
           >
             <Send size={15} />
             {aiLoading ? 'Sending...' : 'Send'}
           </button>
         </form>
 
-        <div className="bi-chips">
+        <div className="ai-copilot-chips">
           {SUGGESTED_QUESTIONS.map((q) => (
             <button
               key={q}
               type="button"
-              className="bi-chip"
+              className="ai-chip-btn"
               disabled={aiLoading}
               onClick={() => handleAskAi(null, q)}
             >
@@ -421,8 +388,8 @@ const AIInsights = () => {
         </div>
 
         {aiAnswer && (
-          <div className="bi-answer-box">
-            <div className="bi-answer-meta">
+          <div className="ai-answer-box">
+            <div className="ai-answer-meta">
               {aiSource === 'gemini'
                 ? `VyaparAI • ${aiUsedModel || selectedModel}`
                 : 'VyaparAI • Local Smart Engine'}
@@ -432,24 +399,24 @@ const AIInsights = () => {
         )}
       </div>
 
-      {/* 4. Two-Column Analytics: Sales Forecast Chart + AI Action Plan */}
-      <div className="bi-grid-analytics">
-        <div className="bi-card">
-          <div className="bi-card-head">
+      {/* 4. Two-Column Analytics: Sales Forecast Chart + Recommended Actions */}
+      <div className="ai-analytics-grid">
+        <div className="vd-surface-card">
+          <div className="vd-card-head">
             <div>
-              <h2 className="bi-card-title">Sales Forecast</h2>
-              <p className="bi-card-sub">
+              <h2>Sales Forecast</h2>
+              <p>
                 14-day actual sales vs 7-day AI forecast • Confidence:{' '}
                 <strong>{forecast.confidence}</strong>
               </p>
             </div>
-            <div className="bi-chart-legend">
+            <div className="ai-chart-legend">
               <span>
-                <span className="bi-legend-dot" style={{ background: '#102447' }} />
+                <span className="ai-legend-dot" style={{ background: '#102447' }} />
                 Actual
               </span>
               <span>
-                <span className="bi-legend-dot" style={{ background: '#FF8500' }} />
+                <span className="ai-legend-dot" style={{ background: '#ff8500' }} />
                 AI Forecast
               </span>
             </div>
@@ -459,13 +426,13 @@ const AIInsights = () => {
             <ResponsiveContainer>
               <AreaChart data={forecast.chartData} margin={{ top: 10, right: 10, left: 0, bottom: 0 }}>
                 <defs>
-                  <linearGradient id="biActualGrad" x1="0" y1="0" x2="0" y2="1">
+                  <linearGradient id="vdActualGrad" x1="0" y1="0" x2="0" y2="1">
                     <stop offset="5%" stopColor="#102447" stopOpacity={0.14} />
                     <stop offset="95%" stopColor="#102447" stopOpacity={0} />
                   </linearGradient>
-                  <linearGradient id="biForecastGrad" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="5%" stopColor="#FF8500" stopOpacity={0.18} />
-                    <stop offset="95%" stopColor="#FF8500" stopOpacity={0} />
+                  <linearGradient id="vdForecastGrad" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="5%" stopColor="#ff8500" stopOpacity={0.18} />
+                    <stop offset="95%" stopColor="#ff8500" stopOpacity={0} />
                   </linearGradient>
                 </defs>
                 <CartesianGrid strokeDasharray="3 3" stroke="#f1f5f9" />
@@ -485,16 +452,16 @@ const AIInsights = () => {
                   dataKey="actual"
                   stroke="#102447"
                   strokeWidth={2.4}
-                  fill="url(#biActualGrad)"
+                  fill="url(#vdActualGrad)"
                   connectNulls={false}
                 />
                 <Area
                   type="monotone"
                   dataKey="forecast"
-                  stroke="#FF8500"
+                  stroke="#ff8500"
                   strokeWidth={2.4}
                   strokeDasharray="6 4"
-                  fill="url(#biForecastGrad)"
+                  fill="url(#vdForecastGrad)"
                   connectNulls={false}
                 />
               </AreaChart>
@@ -502,16 +469,16 @@ const AIInsights = () => {
           </div>
         </div>
 
-        <div className="bi-card">
-          <div className="bi-card-head">
+        <div className="vd-surface-card">
+          <div className="vd-card-head">
             <div>
-              <h2 className="bi-card-title">Recommended Actions</h2>
-              <p className="bi-card-sub">Prioritized steps based on your live store data</p>
+              <h2>Recommended Actions</h2>
+              <p>Prioritized steps based on your live store data</p>
             </div>
           </div>
 
           {recommendations.length === 0 ? (
-            <div className="vd-empty" style={{ padding: '2rem 1rem' }}>
+            <div className="vd-empty">
               <div className="vd-empty-icon">
                 <CheckCircle2 size={22} />
               </div>
@@ -519,17 +486,16 @@ const AIInsights = () => {
               <p>Record more sales to unlock deeper recommendations.</p>
             </div>
           ) : (
-            <div className="bi-action-list">
+            <div className="ai-action-list">
               {recommendations.map((rec) => (
-                <div key={rec.id} className={`bi-action-item ${rec.priority}`}>
+                <div key={rec.id} className={`ai-action-item ${rec.priority}`}>
                   <div>
-                    <p className="bi-action-title">{rec.title}</p>
-                    <p className="bi-action-detail">{rec.detail}</p>
+                    <p className="ai-action-title">{rec.title}</p>
+                    <p className="ai-action-detail">{rec.detail}</p>
                   </div>
                   <button
                     type="button"
                     className="vd-btn vd-btn-outline vd-btn-sm"
-                    style={{ whiteSpace: 'nowrap' }}
                     onClick={() => scrollToSection(rec.targetSection)}
                   >
                     {rec.ctaLabel}
@@ -541,24 +507,22 @@ const AIInsights = () => {
         </div>
       </div>
 
-      {/* 5. What-If Profit Simulator + Udhaar Risk */}
-      <div className="bi-grid-equal">
-        <div id="profit-simulator" className="bi-card">
-          <div className="bi-card-head">
+      {/* 5. Profit Scenario Simulator + Customer Udhaar Risk */}
+      <div className="vd-grid-2">
+        <div id="profit-simulator" className="vd-surface-card">
+          <div className="vd-card-head">
             <div>
-              <h2 className="bi-card-title">
-                <Sliders size={16} color="#102447" />
+              <h2>
+                <Sliders size={16} style={{ verticalAlign: 'text-bottom', marginRight: 6 }} />
                 Profit Scenario Simulator
               </h2>
-              <p className="bi-card-sub">
-                Adjust margin, volume, and expense levers to project monthly net profit
-              </p>
+              <p>Adjust margin, volume, and expense levers to project monthly net profit</p>
             </div>
           </div>
 
-          <div className="bi-sim-box">
-            <div className="bi-slider-row">
-              <div className="bi-slider-label">
+          <div className="ai-sim-box">
+            <div className="ai-slider-row">
+              <div className="ai-slider-label">
                 <span>Margin / Price Improvement</span>
                 <strong>+{marginBoost}%</strong>
               </div>
@@ -568,12 +532,12 @@ const AIInsights = () => {
                 max="15"
                 value={marginBoost}
                 onChange={(e) => setMarginBoost(Number(e.target.value))}
-                className="bi-slider-input"
+                className="ai-slider-input"
               />
             </div>
 
-            <div className="bi-slider-row">
-              <div className="bi-slider-label">
+            <div className="ai-slider-row">
+              <div className="ai-slider-label">
                 <span>Sales Volume Growth</span>
                 <strong>+{volumeGrowth}%</strong>
               </div>
@@ -584,12 +548,12 @@ const AIInsights = () => {
                 step="5"
                 value={volumeGrowth}
                 onChange={(e) => setVolumeGrowth(Number(e.target.value))}
-                className="bi-slider-input"
+                className="ai-slider-input"
               />
             </div>
 
-            <div className="bi-slider-row">
-              <div className="bi-slider-label">
+            <div className="ai-slider-row">
+              <div className="ai-slider-label">
                 <span>Operating Expense Reduction</span>
                 <strong>-{expenseCut}%</strong>
               </div>
@@ -600,20 +564,20 @@ const AIInsights = () => {
                 step="1"
                 value={expenseCut}
                 onChange={(e) => setExpenseCut(Number(e.target.value))}
-                className="bi-slider-input"
+                className="ai-slider-input"
               />
             </div>
 
-            <div className="bi-sim-result">
+            <div className="ai-sim-result">
               <div>
-                <p className="bi-sim-result-label">
+                <p className="ai-sim-result-label">
                   Projected Monthly Net Profit (vs {formatCurrency(simulator.currentMonthlyProfit)})
                 </p>
-                <p className="bi-sim-result-value">
+                <p className="ai-sim-result-value">
                   {formatCurrency(simulator.projectedMonthlyProfit)}
                 </p>
               </div>
-              <span className="bi-sim-delta">
+              <span className="vd-badge vd-badge-warning">
                 {simulator.delta >= 0 ? '+' : ''}
                 {formatCurrency(simulator.delta)} / mo
               </span>
@@ -621,16 +585,14 @@ const AIInsights = () => {
           </div>
         </div>
 
-        <div id="udhaar-risk" className="bi-card">
-          <div className="bi-card-head">
+        <div id="udhaar-risk" className="vd-surface-card">
+          <div className="vd-card-head">
             <div>
-              <h2 className="bi-card-title">
-                <ShieldAlert size={16} color="#102447" />
+              <h2>
+                <ShieldAlert size={16} style={{ verticalAlign: 'text-bottom', marginRight: 6 }} />
                 Customer Udhaar Risk
               </h2>
-              <p className="bi-card-sub">
-                Overdue accounts prioritized for WhatsApp payment follow-up
-              </p>
+              <p>Overdue accounts prioritized for WhatsApp payment follow-up</p>
             </div>
             <Link to="/payments" className="vd-btn vd-btn-outline vd-btn-sm">
               Open Udhaar
@@ -638,7 +600,7 @@ const AIInsights = () => {
           </div>
 
           {udhaarRisk.length === 0 ? (
-            <div className="vd-empty" style={{ padding: '2rem 1rem' }}>
+            <div className="vd-empty">
               <div className="vd-empty-icon">
                 <CheckCircle2 size={22} />
               </div>
@@ -661,15 +623,25 @@ const AIInsights = () => {
                     <tr key={`${c.customerName}-${c.phone}`}>
                       <td>
                         <div className="vd-cell-title">{c.customerName}</div>
-                        <div style={{ fontSize: '0.75rem', color: '#64748b' }}>
+                        <span className="vd-cell-sub">
                           {c.billCount} bill{c.billCount > 1 ? 's' : ''} • {c.maxOverdueDays}d old
-                        </div>
+                        </span>
                       </td>
                       <td className="num">
-                        <strong style={{ color: '#102447' }}>{formatCurrency(c.totalDue)}</strong>
+                        <strong>{formatCurrency(c.totalDue)}</strong>
                       </td>
                       <td>
-                        <span className={`bi-pill ${c.risk}`}>{c.risk.toUpperCase()}</span>
+                        <span
+                          className={`vd-badge ${
+                            c.risk === 'high'
+                              ? 'vd-badge-danger'
+                              : c.risk === 'medium'
+                              ? 'vd-badge-warning'
+                              : 'vd-badge-success'
+                          }`}
+                        >
+                          {c.risk.toUpperCase()}
+                        </span>
                       </td>
                       <td className="actions-col">
                         <button
@@ -691,13 +663,11 @@ const AIInsights = () => {
       </div>
 
       {/* 6. Stockout Predictions */}
-      <div id="stock-alerts" className="bi-card">
-        <div className="bi-card-head">
+      <div id="stock-alerts" className="vd-surface-card">
+        <div className="vd-card-head">
           <div>
-            <h2 className="bi-card-title">Stockout Predictions &amp; Reorder</h2>
-            <p className="bi-card-sub">
-              Based on 30-day sales velocity with a 14-day safety stock buffer
-            </p>
+            <h2>Stockout Predictions &amp; Reorder</h2>
+            <p>Based on 30-day sales velocity with a 14-day safety stock buffer</p>
           </div>
           <Link to="/inventory" className="vd-btn vd-btn-outline vd-btn-sm">
             Manage Inventory
@@ -705,7 +675,7 @@ const AIInsights = () => {
         </div>
 
         {stock.atRisk.length === 0 ? (
-          <div className="vd-empty" style={{ padding: '1.75rem 1rem' }}>
+          <div className="vd-empty">
             <div className="vd-empty-icon">
               <CheckCircle2 size={22} />
             </div>
@@ -730,7 +700,7 @@ const AIInsights = () => {
                   <tr key={item.id}>
                     <td>
                       <div className="vd-cell-title">{item.productName}</div>
-                      <div style={{ fontSize: '0.75rem', color: '#64748b' }}>{item.category}</div>
+                      <span className="vd-cell-sub">{item.category}</span>
                     </td>
                     <td className="num">
                       {item.currentStock} {item.unit}
@@ -738,7 +708,9 @@ const AIInsights = () => {
                     <td className="num">{item.dailyVelocity} / day</td>
                     <td>
                       <span
-                        className={`bi-pill ${item.urgency === 'critical' ? 'high' : 'medium'}`}
+                        className={`vd-badge ${
+                          item.urgency === 'critical' ? 'vd-badge-danger' : 'vd-badge-warning'
+                        }`}
                       >
                         {item.currentStock <= 0 ? 'OUT OF STOCK' : `~${item.daysLeft} days`}
                       </span>
@@ -747,7 +719,7 @@ const AIInsights = () => {
                       <strong>
                         +{item.suggestedReorderQty} {item.unit}
                       </strong>{' '}
-                      <span style={{ fontSize: '0.75rem', color: '#64748b' }}>
+                      <span style={{ fontSize: 12, color: '#64748b' }}>
                         ({formatCurrency(item.estimatedCost)})
                       </span>
                     </td>
@@ -770,16 +742,16 @@ const AIInsights = () => {
       </div>
 
       {/* 7. Dead Stock Capital Recovery */}
-      <div id="dead-stock" className="bi-card">
-        <div className="bi-card-head">
+      <div id="dead-stock" className="vd-surface-card">
+        <div className="vd-card-head">
           <div>
-            <h2 className="bi-card-title">Dead Stock &amp; Capital Recovery</h2>
-            <p className="bi-card-sub">Products with 0 units sold in the last 30 days</p>
+            <h2>Dead Stock &amp; Capital Recovery</h2>
+            <p>Products with 0 units sold in the last 30 days</p>
           </div>
         </div>
 
         {stock.deadStock.length === 0 ? (
-          <div className="vd-empty" style={{ padding: '1.75rem 1rem' }}>
+          <div className="vd-empty">
             <div className="vd-empty-icon">
               <CheckCircle2 size={22} />
             </div>
@@ -805,11 +777,9 @@ const AIInsights = () => {
                       {item.currentStock} {item.unit}
                     </td>
                     <td className="num">
-                      <strong style={{ color: '#102447' }}>
-                        {formatCurrency(item.lockedCapital)}
-                      </strong>
+                      <strong>{formatCurrency(item.lockedCapital)}</strong>
                     </td>
-                    <td style={{ fontSize: '0.84rem', color: '#475569' }}>{item.suggestion}</td>
+                    <td style={{ color: '#475569' }}>{item.suggestion}</td>
                   </tr>
                 ))}
               </tbody>

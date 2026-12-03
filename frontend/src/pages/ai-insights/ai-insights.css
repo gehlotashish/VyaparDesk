@@ -1,489 +1,178 @@
-/* ==========================================================================
-   VyaparDesk — AI Business Intelligence (SaaS Analytics Theme)
-   Palette: Navy #102447 | Orange #FF8500 | Surface #FFFFFF | Bg #F5F7FC
-   ========================================================================== */
+/* Page-specific layout helpers matching vyapardesk-ui.css tokens */
 
-.bi-page {
-  display: flex;
-  flex-direction: column;
-  gap: 1.25rem;
-}
-
-/* Header */
-.bi-header {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 1rem;
-  flex-wrap: wrap;
-}
-
-.bi-title-row {
-  display: flex;
-  align-items: center;
-  gap: 0.65rem;
-  flex-wrap: wrap;
-}
-
-.bi-title {
-  margin: 0;
-  font-size: 1.45rem;
-  font-weight: 700;
-  color: #102447;
-  letter-spacing: -0.02em;
-}
-
-.bi-live-pill {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.38rem;
-  padding: 0.22rem 0.62rem;
-  border-radius: 999px;
-  font-size: 0.72rem;
-  font-weight: 600;
-  color: #102447;
-  background: #ffffff;
-  border: 1px solid #e2e8f0;
-}
-
-.bi-live-dot {
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: #ff8500;
-}
-
-.bi-subtitle {
-  margin: 0.28rem 0 0;
-  font-size: 0.875rem;
-  color: #64748b;
-}
-
-.bi-header-right {
-  display: flex;
-  align-items: center;
-  gap: 0.6rem;
-  flex-wrap: wrap;
-}
-
-.bi-timestamp {
-  font-size: 0.76rem;
-  color: #64748b;
-  margin-right: 0.25rem;
-}
-
-/* KPI Grid */
-.bi-kpi-grid {
+.ai-analytics-grid {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 1rem;
+  grid-template-columns: 1.55fr 1fr;
+  gap: 20px;
 }
 
-@media (max-width: 1100px) {
-  .bi-kpi-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-
-@media (max-width: 600px) {
-  .bi-kpi-grid {
+@media (max-width: 1024px) {
+  .ai-analytics-grid {
     grid-template-columns: 1fr;
   }
 }
 
-.bi-kpi-card {
-  background: #ffffff;
-  border: 1px solid #e5e7eb;
-  border-radius: 14px;
-  padding: 1.15rem 1.25rem;
+/* Copilot */
+.ai-copilot-form {
   display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  gap: 0.65rem;
-  transition: border-color 0.18s ease, box-shadow 0.18s ease, transform 0.18s ease;
-}
-
-.bi-kpi-card:hover {
-  border-color: #cbd5e1;
-  box-shadow: 0 6px 18px rgba(16, 36, 71, 0.05);
-  transform: translateY(-1px);
-}
-
-.bi-kpi-top {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.5rem;
-}
-
-.bi-kpi-label {
-  font-size: 0.8rem;
-  font-weight: 600;
-  color: #64748b;
-}
-
-.bi-kpi-icon {
-  width: 30px;
-  height: 30px;
-  border-radius: 8px;
-  background: #f5f7fc;
-  color: #102447;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-}
-
-.bi-kpi-value {
-  font-size: 1.55rem;
-  font-weight: 700;
-  color: #102447;
-  letter-spacing: -0.02em;
-  line-height: 1.15;
-}
-
-.bi-kpi-meta {
-  font-size: 0.76rem;
-  color: #64748b;
-}
-
-.bi-kpi-meta strong {
-  color: #102447;
-  font-weight: 600;
-}
-
-.bi-kpi-meta.accent strong {
-  color: #ff8500;
-}
-
-/* Base Surface Card */
-.bi-card {
-  background: #ffffff;
-  border: 1px solid #e5e7eb;
-  border-radius: 14px;
-  padding: 1.25rem 1.35rem;
-}
-
-.bi-card-head {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 1rem;
-  flex-wrap: wrap;
-  margin-bottom: 1rem;
-}
-
-.bi-card-title {
-  margin: 0;
-  font-size: 1rem;
-  font-weight: 700;
-  color: #102447;
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-}
-
-.bi-card-sub {
-  margin: 0.2rem 0 0;
-  font-size: 0.8rem;
-  color: #64748b;
-}
-
-/* VyaparAI Business Copilot */
-.bi-copilot-controls {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  flex-wrap: wrap;
-}
-
-.bi-status-tag {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.35rem;
-  padding: 0.3rem 0.65rem;
-  border-radius: 999px;
-  font-size: 0.74rem;
-  font-weight: 600;
-  background: #f5f7fc;
-  color: #475569;
-  border: 1px solid #e2e8f0;
-}
-
-.bi-status-dot {
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: #94a3b8;
-}
-
-.bi-status-tag.online .bi-status-dot {
-  background: #ff8500;
-}
-
-.bi-status-tag.online {
-  color: #102447;
-}
-
-.bi-model-select {
-  background: #f8fafc;
-  color: #102447;
-  border: 1px solid #e2e8f0;
-  border-radius: 8px;
-  padding: 0.36rem 0.65rem;
-  font-size: 0.78rem;
-  font-weight: 600;
-  cursor: pointer;
-  outline: none;
-}
-
-.bi-model-select:focus {
-  border-color: #ff8500;
-}
-
-.bi-copilot-form {
-  display: flex;
-  gap: 0.6rem;
+  gap: 10px;
   align-items: center;
 }
 
 @media (max-width: 640px) {
-  .bi-copilot-form {
+  .ai-copilot-form {
     flex-direction: column;
     align-items: stretch;
   }
 }
 
-.bi-copilot-input {
-  flex: 1;
-  padding: 0.75rem 1rem;
-  border-radius: 10px;
-  border: 1px solid #e2e8f0;
-  background: #f8fafc;
-  color: #102447;
-  font-size: 0.9rem;
-  outline: none;
-  transition: border-color 0.15s ease, background 0.15s ease, box-shadow 0.15s ease;
-}
-
-.bi-copilot-input::placeholder {
-  color: #94a3b8;
-}
-
-.bi-copilot-input:focus {
-  border-color: #ff8500;
-  background: #ffffff;
-  box-shadow: 0 0 0 3px rgba(255, 133, 0, 0.1);
-}
-
-.bi-chips {
+.ai-copilot-chips {
   display: flex;
-  gap: 0.45rem;
+  gap: 8px;
   flex-wrap: wrap;
-  margin-top: 0.75rem;
+  margin-top: 12px;
 }
 
-.bi-chip {
-  background: #f8fafc;
-  color: #475569;
-  border: 1px solid #e2e8f0;
+.ai-chip-btn {
+  background: #f5f7fc;
+  color: var(--vd-text);
+  border: 1px solid var(--vd-border);
   border-radius: 999px;
-  padding: 0.32rem 0.78rem;
-  font-size: 0.77rem;
+  padding: 6px 13px;
+  font-size: 12.5px;
   font-weight: 500;
   cursor: pointer;
-  transition: all 0.15s ease;
+  transition: border-color 0.15s ease, color 0.15s ease, background-color 0.15s ease;
 }
 
-.bi-chip:hover {
+.ai-chip-btn:hover {
   background: #ffffff;
-  border-color: #ff8500;
-  color: #102447;
+  border-color: var(--vd-orange);
+  color: var(--vd-navy);
 }
 
-.bi-answer-box {
-  margin-top: 1rem;
-  padding: 1rem 1.1rem;
+.ai-answer-box {
+  margin-top: 14px;
+  padding: 14px 16px;
   border-radius: 10px;
-  background: #f8fafc;
-  border: 1px solid #e2e8f0;
-  border-left: 3px solid #ff8500;
-  font-size: 0.88rem;
+  background: #f5f7fc;
+  border: 1px solid var(--vd-border);
+  border-left: 3px solid var(--vd-orange);
+  font-size: 13.5px;
   line-height: 1.6;
-  color: #1e293b;
+  color: var(--vd-text);
   white-space: pre-wrap;
 }
 
-.bi-answer-meta {
-  font-size: 0.73rem;
+.ai-answer-meta {
+  font-size: 11.5px;
   font-weight: 700;
-  color: #102447;
-  margin-bottom: 0.35rem;
+  color: var(--vd-navy);
+  margin-bottom: 4px;
 }
 
-/* Two-Column Grids */
-.bi-grid-analytics {
-  display: grid;
-  grid-template-columns: 1.55fr 1fr;
-  gap: 1.25rem;
-}
-
-.bi-grid-equal {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 1.25rem;
-}
-
-@media (max-width: 1024px) {
-  .bi-grid-analytics,
-  .bi-grid-equal {
-    grid-template-columns: 1fr;
-  }
-}
-
-.bi-chart-legend {
+/* Chart Legend */
+.ai-chart-legend {
   display: flex;
   align-items: center;
-  gap: 1rem;
-  font-size: 0.78rem;
-  color: #64748b;
+  gap: 14px;
+  font-size: 12.5px;
+  color: var(--vd-muted);
 }
 
-.bi-legend-dot {
+.ai-legend-dot {
   display: inline-block;
   width: 9px;
   height: 9px;
   border-radius: 50%;
-  margin-right: 0.35rem;
+  margin-right: 6px;
 }
 
-/* Action Plan List */
-.bi-action-list {
+/* Action Plan */
+.ai-action-list {
   display: flex;
   flex-direction: column;
-  gap: 0.7rem;
+  gap: 10px;
 }
 
-.bi-action-item {
+.ai-action-item {
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
-  gap: 0.75rem;
-  padding: 0.85rem 0.95rem;
+  gap: 12px;
+  padding: 12px 14px;
   border-radius: 10px;
   background: #f8fafc;
-  border: 1px solid #e2e8f0;
+  border: 1px solid var(--vd-border);
+  border-left: 3px solid var(--vd-navy);
 }
 
-.bi-action-item.high {
-  border-left: 3px solid #ff8500;
+.ai-action-item.high {
+  border-left-color: var(--vd-orange);
 }
 
-.bi-action-item.medium,
-.bi-action-item.positive {
-  border-left: 3px solid #102447;
-}
-
-.bi-action-title {
-  margin: 0 0 0.2rem;
-  font-size: 0.875rem;
+.ai-action-title {
+  margin: 0 0 3px;
+  font-size: 13.5px;
   font-weight: 600;
-  color: #102447;
+  color: var(--vd-navy);
 }
 
-.bi-action-detail {
+.ai-action-detail {
   margin: 0;
-  font-size: 0.78rem;
-  color: #64748b;
+  font-size: 12.5px;
+  color: var(--vd-muted);
   line-height: 1.45;
 }
 
 /* Simulator */
-.bi-sim-box {
+.ai-sim-box {
   display: flex;
   flex-direction: column;
-  gap: 1rem;
+  gap: 14px;
 }
 
-.bi-slider-row {
+.ai-slider-row {
   display: flex;
   flex-direction: column;
-  gap: 0.35rem;
+  gap: 6px;
 }
 
-.bi-slider-label {
+.ai-slider-label {
   display: flex;
   justify-content: space-between;
-  font-size: 0.82rem;
+  font-size: 13px;
   font-weight: 600;
-  color: #334155;
+  color: var(--vd-text);
 }
 
-.bi-slider-label strong {
-  color: #102447;
-}
-
-.bi-slider-input {
+.ai-slider-input {
   width: 100%;
-  accent-color: #ff8500;
+  accent-color: var(--vd-orange);
   cursor: pointer;
 }
 
-.bi-sim-result {
+.ai-sim-result {
   background: #f5f7fc;
-  border: 1px solid #e2e8f0;
-  border-radius: 12px;
-  padding: 1rem 1.15rem;
+  border: 1px solid var(--vd-border);
+  border-radius: 10px;
+  padding: 14px 16px;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 1rem;
+  gap: 12px;
   flex-wrap: wrap;
 }
 
-.bi-sim-result-label {
-  font-size: 0.76rem;
-  color: #64748b;
-  margin: 0 0 0.2rem;
+.ai-sim-result-label {
+  font-size: 12px;
+  color: var(--vd-muted);
+  margin: 0 0 2px;
 }
 
-.bi-sim-result-value {
-  font-size: 1.4rem;
+.ai-sim-result-value {
+  font-size: 20px;
   font-weight: 700;
-  color: #102447;
+  color: var(--vd-navy);
   margin: 0;
-}
-
-.bi-sim-delta {
-  background: #fff7ed;
-  border: 1px solid #fed7aa;
-  color: #c2410c;
-  padding: 0.3rem 0.72rem;
-  border-radius: 999px;
-  font-size: 0.78rem;
-  font-weight: 700;
-}
-
-/* Subtle Priority Pills */
-.bi-pill {
-  display: inline-flex;
-  align-items: center;
-  padding: 0.2rem 0.58rem;
-  border-radius: 999px;
-  font-size: 0.72rem;
-  font-weight: 600;
-  background: #f1f5f9;
-  color: #475569;
-}
-
-.bi-pill.high {
-  background: #fff7ed;
-  color: #c2410c;
-  border: 1px solid #fed7aa;
-}
-
-.bi-pill.medium {
-  background: #f5f7fc;
-  color: #102447;
-  border: 1px solid #cbd5e1;
 }
