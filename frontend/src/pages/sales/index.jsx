@@ -22,7 +22,7 @@ import { getCustomers, getProducts } from '../../utils/storage';
 import { formatCurrency, formatDate } from '../../utils/calculations';
 import { getAppSettings } from '../../data/demoData';
 import { extractApiError } from '../../services/api';
-import { salesApi, syncWorkspaceFromBackend } from '../../services/vyaparApi';
+import { customersApi, salesApi, syncWorkspaceFromBackend } from '../../services/vyaparApi';
 import { openWhatsAppBill } from '../../utils/whatsapp';
 import './sales.css';
 
@@ -49,6 +49,16 @@ const Sales = () => {
   const [receiptSale, setReceiptSale] = useState(null);
   const [whatsappPhone, setWhatsappPhone] = useState('');
   const [autoSendWhatsApp, setAutoSendWhatsApp] = useState(false);
+
+  // Quick Add Customer Modal inside POS
+  const [newCustOpen, setNewCustOpen] = useState(false);
+  const [newCustForm, setNewCustForm] = useState({
+    name: '',
+    phone: '',
+    address: '',
+    state: 'Rajasthan',
+  });
+  const [savingCustomer, setSavingCustomer] = useState(false);
 
   useEffect(() => {
     const load = () => {
@@ -163,10 +173,12 @@ const Sales = () => {
       customers[0] || { id: '', name: 'Walk-in Customer', phone: '' };
 
     const total = cartSummary.grandTotal;
-    let paidAmount = total;
-    if (paymentMethod === 'Udhaar / Credit') {
-      paidAmount = paidAmountInput === '' ? 0 : Math.min(total, Math.max(0, Number(paidAmountInput) || 0));
-    }
+    const paidAmount =
+      paidAmountInput === ''
+        ? paymentMethod === 'Udhaar / Credit'
+          ? 0
+          : total
+        : Math.min(total, Math.max(0, Number(paidAmountInput) || 0));
 
     const items = cart.map((item) => {
       const lineSub = item.product.sellingPrice * item.quantity;
@@ -215,6 +227,42 @@ const Sales = () => {
       error(extractApiError(err, 'Failed to complete sale'));
     }
   };
+
+  const handleQuickAddCustomer = async (e) => {
+    e.preventDefault();
+    if (!newCustForm.name.trim()) {
+      error('Customer name is required');
+      return;
+    }
+    setSavingCustomer(true);
+    try {
+      const created = await customersApi.create({
+        name: newCustForm.name.trim(),
+        phone: newCustForm.phone.trim(),
+        address: newCustForm.address.trim(),
+        state: newCustForm.state.trim() || 'Rajasthan',
+      });
+      await syncWorkspaceFromBackend();
+      if (created?.id) {
+        setSelectedCustomerId(String(created.id));
+      }
+      success(`${created.name} added & selected`);
+      setNewCustForm({ name: '', phone: '', address: '', state: 'Rajasthan' });
+      setNewCustOpen(false);
+    } catch (err) {
+      error(extractApiError(err, 'Failed to add customer'));
+    } finally {
+      setSavingCustomer(false);
+    }
+  };
+
+  const resolvedPaidNow =
+    paidAmountInput === ''
+      ? paymentMethod === 'Udhaar / Credit'
+        ? 0
+        : cartSummary.grandTotal
+      : Math.min(cartSummary.grandTotal, Math.max(0, Number(paidAmountInput) || 0));
+  const resolvedBalanceDue = Math.max(0, cartSummary.grandTotal - resolvedPaidNow);
 
   return (
     <div className="vd-page">
@@ -350,13 +398,20 @@ const Sales = () => {
                 id="pos-customer"
                 className="vd-select"
                 value={selectedCustomerId}
-                onChange={(e) => setSelectedCustomerId(e.target.value)}
+                onChange={(e) => {
+                  if (e.target.value === '__new__') {
+                    setNewCustOpen(true);
+                  } else {
+                    setSelectedCustomerId(e.target.value);
+                  }
+                }}
               >
                 {customers.map((c) => (
                   <option key={c.id} value={c.id}>
                     {c.name} {c.phone ? `(${c.phone})` : ''}
                   </option>
                 ))}
+                <option value="__new__">+ Add New Customer</option>
               </select>
             </div>
           </div>
@@ -436,21 +491,23 @@ const Sales = () => {
               />
             </div>
 
-            {paymentMethod === 'Udhaar / Credit' && (
-              <div className="vd-field">
-                <label htmlFor="pos-paid">Paid Now (₹)</label>
-                <input
-                  id="pos-paid"
-                  type="number"
-                  min="0"
-                  max={cartSummary.grandTotal}
-                  className="vd-input"
-                  placeholder="0 for full credit"
-                  value={paidAmountInput}
-                  onChange={(e) => setPaidAmountInput(e.target.value)}
-                />
-              </div>
-            )}
+            <div className="vd-field">
+              <label htmlFor="pos-paid">Paid Now (₹)</label>
+              <input
+                id="pos-paid"
+                type="number"
+                min="0"
+                max={cartSummary.grandTotal}
+                className="vd-input"
+                placeholder={
+                  paymentMethod === 'Udhaar / Credit'
+                    ? '0 (Full Udhaar) or partial'
+                    : `Full (${cartSummary.grandTotal}) or partial`
+                }
+                value={paidAmountInput}
+                onChange={(e) => setPaidAmountInput(e.target.value)}
+              />
+            </div>
           </div>
 
           <div>
@@ -473,7 +530,14 @@ const Sales = () => {
                     key={opt.id}
                     type="button"
                     className={`pos-pay-chip ${paymentMethod === opt.id ? 'active' : ''}`}
-                    onClick={() => setPaymentMethod(opt.id)}
+                    onClick={() => {
+                      setPaymentMethod(opt.id);
+                      if (opt.id === 'Udhaar / Credit') {
+                        setPaidAmountInput('0');
+                      } else {
+                        setPaidAmountInput('');
+                      }
+                    }}
                   >
                     <PayIcon size={16} />
                     <span>{opt.label}</span>
@@ -496,6 +560,18 @@ const Sales = () => {
               <span>Grand Total</span>
               <span>{formatCurrency(cartSummary.grandTotal)}</span>
             </div>
+            {cart.length > 0 && resolvedBalanceDue > 0 && (
+              <>
+                <div className="pos-total-row" style={{ marginTop: 4 }}>
+                  <span>Paid Now ({paymentMethod})</span>
+                  <span>{formatCurrency(resolvedPaidNow)}</span>
+                </div>
+                <div className="pos-total-row" style={{ color: '#dc2626', fontWeight: 700 }}>
+                  <span>Balance Due (Udhaar)</span>
+                  <span>{formatCurrency(resolvedBalanceDue)}</span>
+                </div>
+              </>
+            )}
           </div>
 
           <label
@@ -661,6 +737,80 @@ const Sales = () => {
             </div>
           </>
         )}
+      </Modal>
+
+      {/* Quick Add New Customer Modal */}
+      <Modal
+        open={newCustOpen}
+        onClose={() => setNewCustOpen(false)}
+        title="Add New Customer"
+        size="sm"
+        footer={
+          <>
+            <button
+              type="button"
+              className="vd-btn vd-btn-outline"
+              onClick={() => setNewCustOpen(false)}
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              form="pos-quick-customer-form"
+              className="vd-btn vd-btn-primary"
+              disabled={savingCustomer}
+            >
+              {savingCustomer ? 'Saving...' : 'Save & Select'}
+            </button>
+          </>
+        }
+      >
+        <form id="pos-quick-customer-form" className="vd-form-grid" onSubmit={handleQuickAddCustomer}>
+          <div className="vd-field full">
+            <label htmlFor="pos-nc-name">Customer Name *</label>
+            <input
+              id="pos-nc-name"
+              required
+              className="vd-input"
+              placeholder="e.g. Ramesh Kumar"
+              value={newCustForm.name}
+              onChange={(e) => setNewCustForm({ ...newCustForm, name: e.target.value })}
+            />
+          </div>
+          <div className="vd-field">
+            <label htmlFor="pos-nc-phone">Mobile Number</label>
+            <input
+              id="pos-nc-phone"
+              type="tel"
+              maxLength={10}
+              className="vd-input"
+              placeholder="10-digit mobile"
+              value={newCustForm.phone}
+              onChange={(e) =>
+                setNewCustForm({ ...newCustForm, phone: e.target.value.replace(/\D/g, '').slice(0, 10) })
+              }
+            />
+          </div>
+          <div className="vd-field">
+            <label htmlFor="pos-nc-state">State</label>
+            <input
+              id="pos-nc-state"
+              className="vd-input"
+              value={newCustForm.state}
+              onChange={(e) => setNewCustForm({ ...newCustForm, state: e.target.value })}
+            />
+          </div>
+          <div className="vd-field full">
+            <label htmlFor="pos-nc-addr">Address (optional)</label>
+            <input
+              id="pos-nc-addr"
+              className="vd-input"
+              placeholder="Shop / area address"
+              value={newCustForm.address}
+              onChange={(e) => setNewCustForm({ ...newCustForm, address: e.target.value })}
+            />
+          </div>
+        </form>
       </Modal>
     </div>
   );
