@@ -7,6 +7,7 @@ import {
   MessageCircle,
   Minus,
   Plus,
+  Printer,
   Receipt,
   Search,
   ShoppingBag,
@@ -17,6 +18,8 @@ import {
   Wallet,
 } from 'lucide-react';
 import Modal from '../../components/common/Modal';
+import PrintableInvoice from '../../components/common/PrintableInvoice';
+import { useUpiQrDataUrl } from '../../utils/upiQr';
 import { useToast } from '../../context/ToastContext';
 import { getCustomers, getProducts } from '../../utils/storage';
 import { formatCurrency, formatDate } from '../../utils/calculations';
@@ -47,6 +50,7 @@ const Sales = () => {
   const [paidAmountInput, setPaidAmountInput] = useState('');
   const [invoiceNumber, setInvoiceNumber] = useState('');
   const [receiptSale, setReceiptSale] = useState(null);
+  const [printFormat, setPrintFormat] = useState('a4');
   const [whatsappPhone, setWhatsappPhone] = useState('');
   const [autoSendWhatsApp, setAutoSendWhatsApp] = useState(false);
 
@@ -263,6 +267,11 @@ const Sales = () => {
         : cartSummary.grandTotal
       : Math.min(cartSummary.grandTotal, Math.max(0, Number(paidAmountInput) || 0));
   const resolvedBalanceDue = Math.max(0, cartSummary.grandTotal - resolvedPaidNow);
+  const appSettings = getAppSettings();
+  const { qrDataUrl, payableAmount, hasUpiId } = useUpiQrDataUrl({
+    sale: receiptSale,
+    settings: appSettings,
+  });
 
   return (
     <div className="vd-page">
@@ -613,12 +622,22 @@ const Sales = () => {
         title={`Invoice Generated — #${receiptSale?.invoiceNumber || ''}`}
         footer={
           <>
+            <select
+              className="vd-select"
+              style={{ width: 'auto', padding: '7px 10px', fontSize: 12.5 }}
+              value={printFormat}
+              onChange={(e) => setPrintFormat(e.target.value)}
+              aria-label="Print layout format"
+            >
+              <option value="a4">A4 Invoice</option>
+              <option value="thermal">80mm Thermal</option>
+            </select>
             <button
               type="button"
               className="vd-btn vd-btn-outline"
               onClick={() => window.print()}
             >
-              Print Bill
+              <Printer size={15} /> Print Bill
             </button>
             <button
               type="button"
@@ -735,9 +754,37 @@ const Sales = () => {
                 <MessageCircle size={16} /> Send on WhatsApp
               </button>
             </div>
+
+            {qrDataUrl && payableAmount > 0 ? (
+              <div className="vd-upi-qr-box">
+                <img src={qrDataUrl} alt="Dynamic UPI QR Code" className="vd-upi-qr-img" />
+                <div className="vd-upi-qr-info">
+                  <strong>Scan &amp; Pay {formatCurrency(Math.round(payableAmount))}</strong>
+                  <span>UPI ID: {appSettings.upiId}</span>
+                  <span>Works with GPay, PhonePe, Paytm &amp; BHIM</span>
+                </div>
+              </div>
+            ) : (
+              !hasUpiId && (
+                <div style={{ marginTop: 10, fontSize: 12, color: '#64748b' }}>
+                  Tip: Add your <strong>Merchant UPI ID</strong> in{' '}
+                  <Link to="/settings" style={{ color: '#ff8500', fontWeight: 600 }}>
+                    Settings → Invoice Preferences
+                  </Link>{' '}
+                  to show a dynamic scan-to-pay QR code on every bill.
+                </div>
+              )
+            )}
           </>
         )}
       </Modal>
+
+      <PrintableInvoice
+        sale={receiptSale}
+        settings={appSettings}
+        format={printFormat}
+        qrDataUrl={qrDataUrl}
+      />
 
       {/* Quick Add New Customer Modal */}
       <Modal

@@ -181,6 +181,16 @@ const Settings = () => {
                 />
               </div>
               <div className="vd-field full">
+                <label htmlFor="st-upi">Merchant UPI ID (for Dynamic Bill QR Code)</label>
+                <input
+                  id="st-upi"
+                  className="vd-input"
+                  placeholder="e.g. 9876543210@ybl or store@okaxis"
+                  value={form.upiId || ''}
+                  onChange={(e) => setForm({ ...form, upiId: e.target.value.trim() })}
+                />
+              </div>
+              <div className="vd-field full">
                 <label htmlFor="st-footer">Invoice Footer / Terms</label>
                 <textarea
                   id="st-footer"

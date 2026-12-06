@@ -15,6 +15,7 @@ const settingsSchema = new mongoose.Schema(
     defaultSupplyType: { type: String, enum: ['intra', 'inter'], default: 'intra' },
     invoicePrefix: { type: String, default: 'INV-' },
     nextInvoiceNumber: { type: Number, default: 1026 },
+    upiId: { type: String, default: '' },
     invoiceFooter: {
       type: String,
       default: 'Thank you for your business! Goods once sold will be exchanged within 7 days.',
