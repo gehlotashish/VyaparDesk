@@ -13,12 +13,12 @@ const createHttpError = (message, statusCode = 500) => {
 const DEFAULT_GEMINI_MODEL = 'gemini-3.8-flash';
 
 export const AVAILABLE_GEMINI_MODELS = [
-  { id: 'gemini-3.8-flash', label: 'Gemini 3.8 Flash (Latest)' },
-  { id: 'gemini-3.7-flash', label: 'Gemini 3.7 Flash' },
-  { id: 'gemini-3.5-flash-lite', label: 'Gemini 3.5 Flash Lite (Fast)' },
-  { id: 'gemini-3.1-flash-lite', label: 'Gemini 3.1 Flash Lite' },
-  { id: 'gemini-2.5-flash-lite', label: 'Gemini 2.5 Flash-Lite' },
-  { id: 'gemini-flash-lite-latest', label: 'Gemini Flash-Lite Latest' },
+  { id: 'gemini-3.8-flash', label: 'VyaparAI Pro (Latest)' },
+  { id: 'gemini-3.7-flash', label: 'VyaparAI Turbo' },
+  { id: 'gemini-3.5-flash-lite', label: 'VyaparAI Fast' },
+  { id: 'gemini-3.1-flash-lite', label: 'VyaparAI Lite' },
+  { id: 'gemini-2.5-flash-lite', label: 'VyaparAI Lite Classic' },
+  { id: 'gemini-flash-lite-latest', label: 'VyaparAI Auto-Lite' },
 ];
 
 let testAiGenerator = null;
