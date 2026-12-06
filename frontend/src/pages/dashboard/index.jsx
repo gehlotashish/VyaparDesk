@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import {
   Area,
@@ -46,6 +46,7 @@ import {
   formatDate,
   getTopSellingProducts,
 } from '../../utils/calculations';
+import { useAuth } from '../../context/AuthContext';
 import { syncWorkspaceFromBackend } from '../../services/vyaparApi';
 import './dashboard.css';
 
@@ -132,7 +133,14 @@ const MiniSparkline = ({ values, stroke, fillId, fillColor }) => {
         </linearGradient>
       </defs>
       <path d={areaPath} fill={`url(#${fillId})`} />
-      <path d={linePath} fill="none" stroke={stroke} strokeWidth="2" strokeLinecap="round" />
+      <path
+        className="kpi-sparkline-path"
+        d={linePath}
+        fill="none"
+        stroke={stroke}
+        strokeWidth="2"
+        strokeLinecap="round"
+      />
     </svg>
   );
 };
@@ -156,6 +164,8 @@ const AreaChartTooltip = ({ active, payload, label }) => {
 
 const Dashboard = () => {
   const navigate = useNavigate();
+  const { user } = useAuth();
+  const firstName = user?.fullName?.trim().split(/\s+/)[0] || 'Ashish';
 
   const [sales, setSales] = useState([]);
   const [purchases, setPurchases] = useState([]);
@@ -163,6 +173,25 @@ const Dashboard = () => {
   const [expenses, setExpenses] = useState([]);
   const [timeframe, setTimeframe] = useState('30D');
   const [dateMenuOpen, setDateMenuOpen] = useState(false);
+  const dateFilterRef = useRef(null);
+
+  useEffect(() => {
+    if (!dateMenuOpen) return undefined;
+    const handleOutsideClick = (event) => {
+      if (dateFilterRef.current && !dateFilterRef.current.contains(event.target)) {
+        setDateMenuOpen(false);
+      }
+    };
+    const handleEscape = (event) => {
+      if (event.key === 'Escape') setDateMenuOpen(false);
+    };
+    document.addEventListener('mousedown', handleOutsideClick);
+    window.addEventListener('keydown', handleEscape);
+    return () => {
+      document.removeEventListener('mousedown', handleOutsideClick);
+      window.removeEventListener('keydown', handleEscape);
+    };
+  }, [dateMenuOpen]);
 
   useEffect(() => {
     const loadDashboardData = () => {
@@ -592,12 +621,15 @@ const Dashboard = () => {
       <header className="dashboard-header">
         <div className="dashboard-header-copy">
           <h1>
-            Welcome back, Ashish ji! <span className="wave-emoji" aria-hidden="true">👋</span>
+            Welcome back, {firstName} ji!{' '}
+            <span className="wave-emoji" aria-hidden="true">
+              👋
+            </span>
           </h1>
           <p className="dashboard-subtitle">Here&apos;s your business overview for today</p>
         </div>
 
-        <div className="date-filter-wrap">
+        <div className="date-filter-wrap" ref={dateFilterRef}>
           <button
             type="button"
             className="date-filter-btn"
@@ -606,7 +638,11 @@ const Dashboard = () => {
           >
             <Calendar size={15} aria-hidden="true" />
             <span>{activeOption.label}</span>
-            <ChevronDown size={15} aria-hidden="true" />
+            <ChevronDown
+              size={15}
+              className={`date-chevron ${dateMenuOpen ? 'is-open' : ''}`}
+              aria-hidden="true"
+            />
           </button>
 
           {dateMenuOpen && (
@@ -1056,14 +1092,14 @@ const Dashboard = () => {
             <ul className="donut-legend-list">
               <li>
                 <span className="legend-left">
-                  <i style={{ backgroundColor: '#ef4444' }} />
+                  <i style={{ backgroundColor: '#f59e0b' }} />
                   <span className="legend-name">Low Stock</span>
                 </span>
                 <strong className="legend-pct">{inventoryOverview.lowStockCount}</strong>
               </li>
               <li>
                 <span className="legend-left">
-                  <i style={{ backgroundColor: '#f59e0b' }} />
+                  <i style={{ backgroundColor: '#ef4444' }} />
                   <span className="legend-name">Out of Stock</span>
                 </span>
                 <strong className="legend-pct">{inventoryOverview.outOfStockCount}</strong>

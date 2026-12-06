@@ -59,6 +59,12 @@
   justify-content: center;
   flex-shrink: 0;
   box-shadow: 0 4px 12px rgba(249, 115, 22, 0.35);
+  transition: transform 0.22s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.22s ease;
+}
+
+.sidebar-brand-link:hover .sidebar-brand-logo {
+  transform: scale(1.06) rotate(-3deg);
+  box-shadow: 0 6px 18px rgba(249, 115, 22, 0.45);
 }
 
 .sidebar-brand-text h2 {
@@ -101,6 +107,7 @@
 }
 
 .sidebar-nav a {
+  position: relative;
   display: flex;
   align-items: center;
   gap: 11px;
@@ -111,7 +118,11 @@
   box-sizing: border-box;
   font-size: 13.5px;
   font-weight: 500;
-  transition: background-color 0.18s ease, color 0.18s ease;
+  transition:
+    transform 0.16s ease,
+    background-color 0.18s ease,
+    color 0.18s ease,
+    box-shadow 0.18s ease;
 }
 
 .sidebar-nav a:hover {
@@ -122,7 +133,9 @@
   background: linear-gradient(90deg, #f97316 0%, #fb923c 100%);
   color: #ffffff !important;
   font-weight: 600 !important;
-  box-shadow: 0 4px 14px rgba(249, 115, 22, 0.32);
+  box-shadow:
+    0 4px 14px rgba(249, 115, 22, 0.32),
+    inset 0 1px 0 rgba(255, 255, 255, 0.2);
 }
 
 .sidebar-item-inactive {
@@ -131,14 +144,20 @@
 }
 
 .sidebar-item-inactive:hover {
-  background-color: rgba(255, 255, 255, 0.07);
+  background-color: rgba(255, 255, 255, 0.08);
   color: #ffffff;
+  transform: translateX(3px);
 }
 
 .sidebar-icon {
   width: 18px;
   height: 18px;
   flex-shrink: 0;
+  transition: transform 0.18s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.sidebar-nav a:hover .sidebar-icon {
+  transform: scale(1.08);
 }
 
 .sidebar-text {
@@ -161,6 +180,7 @@
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
+  animation: vdPulseSoft 2.4s infinite;
 }
 
 /* Sidebar Footer */
@@ -258,9 +278,10 @@
   justify-content: space-between;
   align-items: center;
   gap: 16px;
-  background-color: #ffffff;
+  background-color: rgba(255, 255, 255, 0.88);
+  backdrop-filter: blur(12px);
   padding: 0 24px;
-  border-bottom: 1px solid #e2e8f0;
+  border-bottom: 1px solid rgba(226, 232, 240, 0.85);
   height: 66px;
   box-sizing: border-box;
 }
@@ -344,6 +365,21 @@
   color: #475569;
 }
 
+.search-kbd {
+  font-family: var(--vd-font-mono, ui-monospace, Consolas, monospace);
+  font-size: 10.5px;
+  font-weight: 600;
+  color: #64748b;
+  background: #ffffff;
+  border: 1px solid #cbd5e1;
+  border-bottom-width: 2px;
+  border-radius: 6px;
+  padding: 2px 6px;
+  white-space: nowrap;
+  flex-shrink: 0;
+  user-select: none;
+}
+
 .topbar-right {
   display: flex;
   align-items: center;
@@ -355,22 +391,32 @@
   display: inline-flex;
   align-items: center;
   gap: 7px;
-  background: linear-gradient(135deg, #f97316 0%, #ea580c 100%);
+  background: linear-gradient(135deg, #ff8a08 0%, #ea580c 100%);
   color: #ffffff;
   border: none;
-  border-radius: 9px;
+  border-radius: 10px;
   padding: 9px 16px;
   font-size: 13.5px;
   font-weight: 600;
   cursor: pointer;
   white-space: nowrap;
-  box-shadow: 0 2px 8px rgba(249, 115, 22, 0.28);
-  transition: transform 0.15s ease, box-shadow 0.15s ease;
+  box-shadow:
+    0 3px 10px rgba(249, 115, 22, 0.28),
+    inset 0 1px 0 rgba(255, 255, 255, 0.2);
+  transition:
+    transform 0.16s cubic-bezier(0.16, 1, 0.3, 1),
+    box-shadow 0.16s ease;
 }
 
 .topbar-new-sale-btn:hover {
-  transform: translateY(-1px);
-  box-shadow: 0 4px 12px rgba(249, 115, 22, 0.36);
+  transform: translateY(-1.5px);
+  box-shadow:
+    0 6px 16px rgba(249, 115, 22, 0.36),
+    inset 0 1px 0 rgba(255, 255, 255, 0.26);
+}
+
+.topbar-new-sale-btn:active {
+  transform: scale(0.97);
 }
 
 .topbar-popover-wrap {
@@ -454,6 +500,11 @@
 
 .user-chevron {
   color: #64748b;
+  transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.user-chevron.is-open {
+  transform: rotate(180deg);
 }
 
 /* TopBar Dropdowns */
@@ -463,10 +514,12 @@
   right: 0;
   background: #ffffff;
   border: 1px solid #e2e8f0;
-  border-radius: 12px;
-  box-shadow: 0 12px 28px rgba(15, 23, 42, 0.12);
+  border-radius: 13px;
+  box-shadow: 0 16px 36px rgba(15, 23, 42, 0.14);
   z-index: 1100;
   overflow: hidden;
+  transform-origin: top right;
+  animation: vdDropdownIn 0.18s cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
 
 .search-results-dropdown {
@@ -641,7 +694,9 @@
     position: fixed;
     inset: 0;
     background: rgba(15, 23, 42, 0.45);
+    backdrop-filter: blur(2px);
     z-index: 950;
+    animation: vdBackdropIn 0.2s ease-out forwards;
   }
 
   .mobile-menu-btn {
@@ -653,6 +708,10 @@
   .topbar {
     padding: 0 12px;
     gap: 10px;
+  }
+
+  .search-kbd {
+    display: none;
   }
 
   .user-name-label {

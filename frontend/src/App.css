@@ -1,4 +1,87 @@
-/* Page loader for code splitting */
+/* Skeleton page loader for route code splitting */
+.vd-skeleton-page {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  animation: vdFadeIn 0.2s ease-out;
+}
+
+.vd-skeleton-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.vd-skeleton-kpis {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.vd-skeleton-card {
+  background: #ffffff;
+  border: 1px solid #e5eaf2;
+  border-radius: 14px;
+  padding: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.vd-skeleton-line {
+  position: relative;
+  overflow: hidden;
+  border-radius: 8px;
+  background: #e9eef6;
+}
+
+.vd-skeleton-line::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  transform: translateX(-100%);
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(255, 255, 255, 0.72) 50%,
+    transparent 100%
+  );
+  animation: vdShimmer 1.35s infinite ease-in-out;
+}
+
+.vd-skeleton-line.h-title {
+  width: 220px;
+  height: 26px;
+}
+
+.vd-skeleton-line.h-sub {
+  width: 300px;
+  height: 14px;
+}
+
+.vd-skeleton-line.h-btn {
+  width: 132px;
+  height: 36px;
+  border-radius: 10px;
+}
+
+.vd-skeleton-line.h-kpi-label {
+  width: 55%;
+  height: 12px;
+}
+
+.vd-skeleton-line.h-kpi-val {
+  width: 72%;
+  height: 24px;
+}
+
+.vd-skeleton-line.h-block {
+  width: 100%;
+  height: 220px;
+  border-radius: 12px;
+}
+
 .page-loader {
   display: flex;
   justify-content: center;
@@ -28,8 +111,39 @@
   animation: spin 0.9s linear infinite;
 }
 
+@keyframes vdShimmer {
+  100% {
+    transform: translateX(100%);
+  }
+}
+
+@keyframes vdFadeIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
 @keyframes spin {
   to {
     transform: rotate(360deg);
+  }
+}
+
+@media (max-width: 1060px) {
+  .vd-skeleton-kpis {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 640px) {
+  .vd-skeleton-kpis {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .vd-skeleton-line.h-sub {
+    width: 190px;
   }
 }

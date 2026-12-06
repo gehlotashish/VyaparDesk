@@ -33,12 +33,18 @@
 .pos-cat-pill:hover {
   border-color: var(--vd-navy);
   color: var(--vd-navy);
+  transform: translateY(-1px);
+}
+
+.pos-cat-pill:active {
+  transform: scale(0.96);
 }
 
 .pos-cat-pill.active {
   background: var(--vd-navy);
   border-color: var(--vd-navy);
   color: #ffffff;
+  box-shadow: 0 3px 10px rgba(16, 36, 71, 0.2);
 }
 
 .pos-products-grid {
@@ -49,20 +55,24 @@
 
 .pos-product-tile {
   border: 1px solid var(--vd-border);
-  border-radius: 12px;
+  border-radius: 13px;
   padding: 13px;
   background: #ffffff;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
   gap: 10px;
-  transition: transform 0.14s ease, box-shadow 0.14s ease, border-color 0.14s ease;
+  box-shadow: 0 1px 3px rgba(16, 36, 71, 0.03);
+  transition:
+    transform 0.18s cubic-bezier(0.16, 1, 0.3, 1),
+    box-shadow 0.18s ease,
+    border-color 0.18s ease;
 }
 
 .pos-product-tile:hover {
-  border-color: #cbd5e1;
-  box-shadow: 0 6px 16px rgba(16, 36, 71, 0.06);
-  transform: translateY(-1px);
+  border-color: #fdba74;
+  box-shadow: 0 8px 20px rgba(16, 36, 71, 0.07);
+  transform: translateY(-2.5px);
 }
 
 .pos-product-tile.out-of-stock {
@@ -134,6 +144,13 @@
   display: flex;
   flex-direction: column;
   gap: 8px;
+  animation: vdFadeUp 0.22s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.pos-cart-row:hover {
+  background: #ffffff;
+  border-color: #cbd5e1;
 }
 
 .pos-cart-row-top {
@@ -209,7 +226,7 @@
   border: 1px solid var(--vd-border);
   background: #ffffff;
   color: var(--vd-muted);
-  border-radius: 9px;
+  border-radius: 10px;
   padding: 8px 6px;
   font-size: 12px;
   font-weight: 600;
@@ -218,13 +235,29 @@
   flex-direction: column;
   align-items: center;
   gap: 4px;
-  transition: all 0.14s ease;
+  transition:
+    transform 0.15s cubic-bezier(0.16, 1, 0.3, 1),
+    border-color 0.15s ease,
+    background-color 0.15s ease,
+    color 0.15s ease,
+    box-shadow 0.15s ease;
+}
+
+.pos-pay-chip:hover {
+  border-color: #cbd5e1;
+  color: var(--vd-navy);
+  transform: translateY(-1px);
+}
+
+.pos-pay-chip:active {
+  transform: scale(0.96);
 }
 
 .pos-pay-chip.active {
   border-color: var(--vd-orange);
   background: #fff7ed;
   color: #c2410c;
+  box-shadow: 0 3px 10px rgba(255, 133, 0, 0.16);
 }
 
 .pos-totals-box {

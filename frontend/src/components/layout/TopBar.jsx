@@ -245,9 +245,10 @@ const TopBar = ({ onToggleMobileMenu }) => {
                 setQuery(e.target.value);
                 setSearchFocused(true);
               }}
-              placeholder="Search products, bills, customers... (Ctrl + K)"
+              placeholder="Search products, bills, customers..."
               aria-label="Global search"
             />
+            {!query && <kbd className="search-kbd">Ctrl K</kbd>}
             {query && (
               <button
                 type="button"
@@ -367,7 +368,10 @@ const TopBar = ({ onToggleMobileMenu }) => {
           >
             <span className="user-avatar-circle">{initials}</span>
             <span className="user-name-label">{displayName}</span>
-            <ChevronDown size={15} className="user-chevron" />
+            <ChevronDown
+              size={15}
+              className={`user-chevron ${showUserMenu ? 'is-open' : ''}`}
+            />
           </button>
 
           {showUserMenu && (

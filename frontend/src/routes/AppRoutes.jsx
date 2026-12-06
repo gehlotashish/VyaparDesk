@@ -1,6 +1,5 @@
 import { Suspense, lazy } from 'react';
 import { Routes, Route, Navigate } from 'react-router-dom';
-import Card from '../components/common/Card';
 import MainLayout from '../layouts/MainLayout';
 import ProtectedRoute from '../components/auth/ProtectedRoute';
 
@@ -28,12 +27,26 @@ const Settings = lazy(() => import('../pages/settings'));
 const Help = lazy(() => import('../pages/help'));
 
 const PageLoader = () => (
-  <Card className="page-loader">
-    <div className="loader-content">
-      <div className="spinner" />
-      <p>Loading page...</p>
+  <div className="vd-skeleton-page" role="status" aria-label="Loading page">
+    <div className="vd-skeleton-header">
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+        <div className="vd-skeleton-line h-title" />
+        <div className="vd-skeleton-line h-sub" />
+      </div>
+      <div className="vd-skeleton-line h-btn" />
     </div>
-  </Card>
+    <div className="vd-skeleton-kpis">
+      {[1, 2, 3, 4].map((slot) => (
+        <div key={slot} className="vd-skeleton-card">
+          <div className="vd-skeleton-line h-kpi-label" />
+          <div className="vd-skeleton-line h-kpi-val" />
+        </div>
+      ))}
+    </div>
+    <div className="vd-skeleton-card">
+      <div className="vd-skeleton-line h-block" />
+    </div>
+  </div>
 );
 
 const ProtectedPage = ({ children }) => (

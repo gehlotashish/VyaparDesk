@@ -1,9 +1,11 @@
 import { useState } from 'react';
+import { useLocation } from 'react-router-dom';
 import Sidebar from '../components/layout/Sidebar';
 import TopBar from '../components/layout/TopBar';
 import './MainLayout.css';
 
 const MainLayout = ({ children }) => {
+  const location = useLocation();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   return (
@@ -21,7 +23,11 @@ const MainLayout = ({ children }) => {
       )}
       <div className="main-content">
         <TopBar onToggleMobileMenu={() => setMobileMenuOpen((prev) => !prev)} />
-        <main className="content-wrapper">{children}</main>
+        <main className="content-wrapper">
+          <div key={location.pathname} className="vd-route-stage">
+            {children}
+          </div>
+        </main>
       </div>
     </div>
   );

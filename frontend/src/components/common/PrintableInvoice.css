@@ -39,6 +39,15 @@
 }
 
 @media print {
+  .vd-route-stage,
+  .vd-page,
+  .vd-surface-card,
+  .vd-modal-backdrop,
+  .vd-modal {
+    animation: none !important;
+    transform: none !important;
+  }
+
   body * {
     visibility: hidden !important;
   }

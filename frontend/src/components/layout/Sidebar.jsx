@@ -14,6 +14,7 @@ import {
   TrendingUp,
   Sparkles,
 } from 'lucide-react';
+import { useAuth } from '../../context/AuthContext';
 import { getProducts, getSettings } from '../../utils/storage';
 
 const PRIMARY_NAV_ITEMS = [
@@ -32,8 +33,20 @@ const PRIMARY_NAV_ITEMS = [
 
 const Sidebar = ({ mobileOpen = false, onCloseMobile }) => {
   const location = useLocation();
+  const { user } = useAuth();
   const [inventoryAlertCount, setInventoryAlertCount] = useState(0);
-  const [businessName, setBusinessName] = useState('Sharma General Store');
+  const [businessName, setBusinessName] = useState(
+    () => user?.businessName || 'Sharma General Store'
+  );
+
+  const displayName = user?.fullName || 'Ashish Gehlot';
+  const initials =
+    displayName
+      .split(' ')
+      .map((part) => part[0])
+      .join('')
+      .slice(0, 2)
+      .toUpperCase() || 'AG';
 
   useEffect(() => {
     const syncSidebarMeta = () => {
@@ -47,6 +60,8 @@ const Sidebar = ({ mobileOpen = false, onCloseMobile }) => {
       const settings = getSettings();
       if (settings?.businessName) {
         setBusinessName(settings.businessName);
+      } else if (user?.businessName) {
+        setBusinessName(user.businessName);
       }
     };
 
@@ -57,7 +72,7 @@ const Sidebar = ({ mobileOpen = false, onCloseMobile }) => {
       window.removeEventListener('storage', syncSidebarMeta);
       window.removeEventListener('vyapardesk-data-updated', syncSidebarMeta);
     };
-  }, [location.pathname]);
+  }, [location.pathname, user?.businessName]);
 
   return (
     <aside className={`sidebar ${mobileOpen ? 'sidebar-mobile-open' : ''}`}>
@@ -130,10 +145,10 @@ const Sidebar = ({ mobileOpen = false, onCloseMobile }) => {
 
         <div className="sidebar-user-card">
           <div className="sidebar-avatar" aria-hidden="true">
-            AG
+            {initials}
           </div>
           <div className="sidebar-user-info">
-            <span className="sidebar-user-name">Ashish Gehlot</span>
+            <span className="sidebar-user-name">{displayName}</span>
             <span className="sidebar-user-business">{businessName}</span>
           </div>
         </div>
