@@ -80,4 +80,12 @@ export const aiApi = {
   getBrief: async (model) => (await api.post('/ai/brief', model ? { model } : {})).data.data,
   ask: async (question, model) =>
     (await api.post('/ai/ask', { question, ...(model ? { model } : {}) })).data.data,
+  parseBillImage: async ({ imageBase64, mimeType, model }) =>
+    (
+      await api.post('/ai/parse-bill-image', {
+        imageBase64,
+        ...(mimeType ? { mimeType } : {}),
+        ...(model ? { model } : {}),
+      })
+    ).data.data,
 };

@@ -1,9 +1,11 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
   Banknote,
+  Camera,
   CheckCircle2,
   CreditCard,
+  Loader2,
   MessageCircle,
   Minus,
   Plus,
@@ -13,13 +15,16 @@ import {
   ShoppingBag,
   ShoppingCart,
   Smartphone,
+  Sparkles,
   Trash2,
   UserCheck,
   Wallet,
+  X,
 } from 'lucide-react';
 import Modal from '../../components/common/Modal';
 import PrintableInvoice from '../../components/common/PrintableInvoice';
 import { useUpiQrDataUrl } from '../../utils/upiQr';
+import { compressImageToBase64 } from '../../utils/imageCompress';
 import { useToast } from '../../context/ToastContext';
 import {
   getCustomers,
@@ -33,7 +38,7 @@ import {
 import { formatCurrency, formatDate } from '../../utils/calculations';
 import { getAppSettings } from '../../data/demoData';
 import { extractApiError } from '../../services/api';
-import { customersApi, salesApi, syncWorkspaceFromBackend } from '../../services/vyaparApi';
+import { aiApi, customersApi, salesApi, syncWorkspaceFromBackend } from '../../services/vyaparApi';
 import { openWhatsAppBill } from '../../utils/whatsapp';
 import './sales.css';
 
@@ -45,7 +50,9 @@ const PAYMENT_OPTIONS = [
 ];
 
 const Sales = () => {
-  const { success, error } = useToast();
+  const { success, error, warning } = useToast();
+  const scanInputRef = useRef(null);
+  const searchInputRef = useRef(null);
   const [products, setProductsState] = useState([]);
   const [customers, setCustomersState] = useState([]);
   const [searchQuery, setSearchQuery] = useState('');
@@ -61,6 +68,11 @@ const Sales = () => {
   const [printFormat, setPrintFormat] = useState('a4');
   const [whatsappPhone, setWhatsappPhone] = useState('');
   const [completingSale, setCompletingSale] = useState(false);
+
+  // AI Photo List Scanner state
+  const [scanningList, setScanningList] = useState(false);
+  const [scanReport, setScanReport] = useState(null);
+  const [scanPreviewOpen, setScanPreviewOpen] = useState(false);
 
   // Quick Add Customer Modal inside POS
   const [newCustOpen, setNewCustOpen] = useState(false);
@@ -243,6 +255,7 @@ const Sales = () => {
 
       const customerPhone = customer?.phone || '';
       setCart([]);
+      setScanReport(null);
       setDiscountPercent(0);
       setPaidAmountInput('');
       setWhatsappPhone(customerPhone);
@@ -288,6 +301,139 @@ const Sales = () => {
     }
   };
 
+  const applyScannedItemsToCart = (matchedItems) => {
+    if (!Array.isArray(matchedItems) || matchedItems.length === 0) return;
+
+    const productLookup = new Map(products.map((p) => [String(p.productId), p]));
+
+    setCart((prevCart) => {
+      const nextCart = prevCart.map((entry) => ({ ...entry }));
+      const indexById = new Map(
+        nextCart.map((entry, idx) => [String(entry.product.productId), idx])
+      );
+
+      for (const scanned of matchedItems) {
+        const pid = String(scanned.productId);
+        const catalogProduct = productLookup.get(pid) || {
+          productId: pid,
+          id: pid,
+          productName: scanned.productName,
+          sku: scanned.sku || '',
+          category: scanned.category || 'General',
+          unit: scanned.unit || 'pcs',
+          sellingPrice: Number(scanned.sellingPrice) || 0,
+          currentStock: Number(scanned.currentStock) || 0,
+          minimumStock: Number(scanned.minimumStock) || 0,
+        };
+
+        const maxStock = Math.max(0, Number(catalogProduct.currentStock) || 0);
+        if (maxStock <= 0) continue;
+
+        const qtyToAdd = Number(scanned.quantity) > 0 ? Number(scanned.quantity) : 1;
+        const existingIdx = indexById.get(pid);
+
+        if (existingIdx !== undefined) {
+          const currentQty = Number(nextCart[existingIdx].quantity) || 0;
+          nextCart[existingIdx] = {
+            ...nextCart[existingIdx],
+            product: catalogProduct,
+            quantity: Math.min(maxStock, Math.round((currentQty + qtyToAdd) * 100) / 100),
+          };
+        } else {
+          indexById.set(pid, nextCart.length);
+          nextCart.push({
+            product: catalogProduct,
+            quantity: Math.min(maxStock, qtyToAdd),
+          });
+        }
+      }
+
+      return nextCart;
+    });
+  };
+
+  const handleScanListClick = () => {
+    if (scanningList) return;
+    scanInputRef.current?.click();
+  };
+
+  const handleScanFileChange = async (e) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+
+    setScanningList(true);
+    try {
+      const { base64, mimeType, previewDataUrl } = await compressImageToBase64(file);
+      const parsed = await aiApi.parseBillImage({ imageBase64: base64, mimeType });
+
+      const matchedItems = parsed?.matchedItems || [];
+      const unmatchedItems = parsed?.unmatchedItems || [];
+      const stockWarnings = matchedItems.filter((item) => item.stockWarning);
+
+      applyScannedItemsToCart(matchedItems);
+
+      setScanReport({
+        previewDataUrl,
+        customerHint: parsed?.customerHint || '',
+        matchedItems,
+        unmatchedItems,
+        stockWarnings,
+      });
+
+      if (matchedItems.length === 0) {
+        error('No matching in-stock products found in this photo.');
+      } else if (unmatchedItems.length > 0 || stockWarnings.length > 0) {
+        warning(
+          `Added ${matchedItems.length} item(s) to cart. ${
+            unmatchedItems.length + stockWarnings.length
+          } item(s) need attention.`
+        );
+      } else {
+        success(`Added ${matchedItems.length} item(s) from scanned list to cart!`);
+      }
+    } catch (err) {
+      error(extractApiError(err, err?.message || 'Failed to scan list photo'));
+    } finally {
+      setScanningList(false);
+    }
+  };
+
+  const handleSearchMissingItem = (item) => {
+    const baseText = item?.suggestedProductName || item?.rawText || '';
+    const cleanTerm = String(baseText)
+      .replace(/\b\d+(?:\.\d+)?\s*(?:kg|g|gm|gms|ml|l|ltr|pcs|pkt)?\b/gi, ' ')
+      .replace(/[-–—:|,/]+/g, ' ')
+      .replace(/\s+/g, ' ')
+      .trim();
+    setSelectedCategory('All');
+    setSearchQuery(cleanTerm || String(baseText).trim());
+    searchInputRef.current?.focus();
+  };
+
+  const cleanedCustomerHint = useMemo(() => {
+    const raw = scanReport?.customerHint || '';
+    return raw
+      .replace(/\b(?:list|bill|customer|name|slip)\b/gi, ' ')
+      .replace(/[-–—:|,/]+/g, ' ')
+      .replace(/\s+/g, ' ')
+      .trim();
+  }, [scanReport?.customerHint]);
+
+  const matchedHintCustomer = useMemo(() => {
+    const hint = cleanedCustomerHint.toLowerCase();
+    if (!hint) return null;
+    const hintTokens = hint.split(/\s+/).filter((t) => t.length >= 2);
+    return (
+      customers.find((c) => {
+        const name = String(c.name || '').toLowerCase();
+        if (!name || /walk-in/i.test(name)) return false;
+        if (name.includes(hint) || hint.includes(name)) return true;
+        return hintTokens.some((token) => name.split(/\s+/).some((w) => w.includes(token)));
+      }) || null
+    );
+  }, [customers, cleanedCustomerHint]);
+
   const resolvedPaidNow =
     paidAmountInput === ''
       ? paymentMethod === 'Udhaar / Credit'
@@ -309,7 +455,24 @@ const Sales = () => {
           <p>Fast point-of-sale counter with automatic discount &amp; inventory sync</p>
         </div>
         <div className="vd-page-actions">
+          <input
+            ref={scanInputRef}
+            type="file"
+            accept="image/*"
+            className="pos-hidden-file"
+            onChange={handleScanFileChange}
+            aria-label="Upload customer shopping list photo"
+          />
           <span className="vd-badge vd-badge-info">Next Invoice: #{invoiceNumber}</span>
+          <button
+            type="button"
+            className="vd-btn pos-scan-btn"
+            onClick={handleScanListClick}
+            disabled={scanningList}
+          >
+            {scanningList ? <Loader2 size={15} className="pos-spin" /> : <Camera size={15} />}
+            {scanningList ? 'Scanning List...' : 'Scan List (AI)'}
+          </button>
           <Link to="/transactions" className="vd-btn vd-btn-outline">
             <Receipt size={15} /> View Transactions
           </Link>
@@ -323,6 +486,7 @@ const Sales = () => {
             <div className="vd-search-box" style={{ maxWidth: 'none' }}>
               <Search size={16} />
               <input
+                ref={searchInputRef}
                 type="text"
                 placeholder="Search products by name, brand, or SKU..."
                 value={searchQuery}
@@ -414,15 +578,30 @@ const Sales = () => {
               </h2>
               <p>{cart.reduce((s, i) => s + i.quantity, 0)} item(s) in cart</p>
             </div>
-            {cart.length > 0 && (
+            <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
               <button
                 type="button"
-                className="vd-btn vd-btn-ghost vd-btn-sm"
-                onClick={() => setCart([])}
+                className="vd-btn pos-scan-btn vd-btn-sm"
+                onClick={handleScanListClick}
+                disabled={scanningList}
+                title="Take photo or upload customer list"
               >
-                Clear Cart
+                {scanningList ? <Loader2 size={13} className="pos-spin" /> : <Sparkles size={13} />}
+                {scanningList ? 'Scanning...' : 'Scan'}
               </button>
-            )}
+              {cart.length > 0 && (
+                <button
+                  type="button"
+                  className="vd-btn vd-btn-ghost vd-btn-sm"
+                  onClick={() => {
+                    setCart([]);
+                    setScanReport(null);
+                  }}
+                >
+                  Clear Cart
+                </button>
+              )}
+            </div>
           </div>
 
           <div className="vd-form-grid">
@@ -453,13 +632,120 @@ const Sales = () => {
             </div>
           </div>
 
+          {scanReport && (
+            <div
+              className={`pos-scan-banner ${
+                scanReport.unmatchedItems.length > 0 || scanReport.stockWarnings.length > 0
+                  ? 'has-warnings'
+                  : ''
+              }`}
+            >
+              <div className="pos-scan-banner-head">
+                <div className="pos-scan-banner-title">
+                  {scanReport.previewDataUrl && (
+                    <button
+                      type="button"
+                      className="pos-scan-thumb-btn"
+                      onClick={() => setScanPreviewOpen(true)}
+                      title="View scanned photo"
+                    >
+                      <img src={scanReport.previewDataUrl} alt="Scanned customer list" />
+                    </button>
+                  )}
+                  <div className="pos-scan-summary-text">
+                    <strong>
+                      AI added {scanReport.matchedItems.length} item(s) to cart
+                    </strong>
+                    <span>
+                      {scanReport.unmatchedItems.length === 0 && scanReport.stockWarnings.length === 0
+                        ? 'All list items matched & added cleanly'
+                        : `${scanReport.unmatchedItems.length} unmatched • ${scanReport.stockWarnings.length} stock capped`}
+                    </span>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  className="vd-icon-btn"
+                  onClick={() => setScanReport(null)}
+                  aria-label="Dismiss scan summary"
+                >
+                  <X size={14} />
+                </button>
+              </div>
+
+              {matchedHintCustomer && String(matchedHintCustomer.id) !== String(selectedCustomerId) ? (
+                <button
+                  type="button"
+                  className="pos-scan-hint-chip"
+                  onClick={() => setSelectedCustomerId(String(matchedHintCustomer.id))}
+                >
+                  <UserCheck size={12} /> Select Customer: {matchedHintCustomer.name}
+                </button>
+              ) : (
+                !matchedHintCustomer &&
+                cleanedCustomerHint && (
+                  <button
+                    type="button"
+                    className="pos-scan-hint-chip"
+                    onClick={() => {
+                      setNewCustForm((prev) => ({ ...prev, name: cleanedCustomerHint }));
+                      setNewCustOpen(true);
+                    }}
+                  >
+                    <UserCheck size={12} /> + Add Detected Customer: {cleanedCustomerHint}
+                  </button>
+                )
+              )}
+
+              {(scanReport.stockWarnings.length > 0 || scanReport.unmatchedItems.length > 0) && (
+                <div className="pos-scan-issues">
+                  {scanReport.stockWarnings.map((item) => (
+                    <div key={`warn-${item.productId}`} className="pos-scan-issue-row">
+                      <div className="pos-scan-issue-copy">
+                        <strong>{item.productName}</strong>
+                        <span>{item.stockWarning}</span>
+                      </div>
+                    </div>
+                  ))}
+                  {scanReport.unmatchedItems.map((item, idx) => (
+                    <div key={`unmatched-${idx}`} className="pos-scan-issue-row">
+                      <div className="pos-scan-issue-copy">
+                        <strong>
+                          {item.rawText} (qty {item.quantity})
+                        </strong>
+                        <span>{item.reason}</span>
+                      </div>
+                      <button
+                        type="button"
+                        className="vd-btn vd-btn-outline vd-btn-sm"
+                        onClick={() => handleSearchMissingItem(item)}
+                      >
+                        <Search size={12} /> Find
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
+
           {cart.length === 0 ? (
             <div className="vd-empty" style={{ padding: '24px 12px' }}>
               <div className="vd-empty-icon">
                 <ShoppingCart size={20} />
               </div>
               <h3>Cart is empty</h3>
-              <p>Select products from the grid on the left to start billing.</p>
+              <p>Select products from the left or scan a handwritten customer list photo.</p>
+              <button
+                type="button"
+                className="vd-btn pos-scan-btn vd-btn-sm"
+                style={{ marginTop: 10 }}
+                onClick={handleScanListClick}
+                disabled={scanningList}
+              >
+                {scanningList ? <Loader2 size={14} className="pos-spin" /> : <Camera size={14} />}
+                {scanningList ? 'Scanning List...' : 'Scan List Photo (AI)'}
+              </button>
             </div>
           ) : (
             <div className="pos-cart-items">
@@ -867,6 +1153,30 @@ const Sales = () => {
             />
           </div>
         </form>
+      </Modal>
+
+      <Modal
+        open={scanPreviewOpen && Boolean(scanReport?.previewDataUrl)}
+        onClose={() => setScanPreviewOpen(false)}
+        title="Scanned Customer List"
+        size="md"
+        footer={
+          <button
+            type="button"
+            className="vd-btn vd-btn-outline"
+            onClick={() => setScanPreviewOpen(false)}
+          >
+            Close
+          </button>
+        }
+      >
+        {scanReport?.previewDataUrl && (
+          <img
+            src={scanReport.previewDataUrl}
+            alt="Uploaded customer shopping list"
+            className="pos-scan-preview-img"
+          />
+        )}
       </Modal>
     </div>
   );

@@ -295,3 +295,154 @@
     position: static;
   }
 }
+
+.pos-hidden-file {
+  display: none;
+}
+
+.pos-scan-btn {
+  background: linear-gradient(135deg, #fff7ed 0%, #ffedd5 100%);
+  border: 1px solid #fdba74;
+  color: #c2410c;
+  font-weight: 600;
+}
+
+.pos-scan-btn:hover:not(:disabled) {
+  border-color: var(--vd-orange);
+  background: linear-gradient(135deg, #ffedd5 0%, #fed7aa 100%);
+  color: #9a3412;
+}
+
+.pos-spin {
+  animation: posSpin 0.9s linear infinite;
+}
+
+@keyframes posSpin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.pos-scan-banner {
+  border: 1px solid #bfdbfe;
+  background: linear-gradient(180deg, #eff6ff 0%, #f8fafc 100%);
+  border-radius: 11px;
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-size: 12.5px;
+}
+
+.pos-scan-banner.has-warnings {
+  border-color: #fde68a;
+  background: linear-gradient(180deg, #fffbeb 0%, #fefce8 100%);
+}
+
+.pos-scan-banner-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.pos-scan-banner-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.pos-scan-thumb-btn {
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border: 1px solid var(--vd-border);
+  border-radius: 7px;
+  overflow: hidden;
+  background: #ffffff;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.pos-scan-thumb-btn img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.pos-scan-summary-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.pos-scan-summary-text strong {
+  color: var(--vd-navy);
+  font-size: 12.5px;
+}
+
+.pos-scan-summary-text span {
+  color: var(--vd-muted);
+  font-size: 11.5px;
+}
+
+.pos-scan-issues {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding-top: 6px;
+  border-top: 1px dashed rgba(148, 163, 184, 0.45);
+}
+
+.pos-scan-issue-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  background: rgba(255, 255, 255, 0.85);
+  border: 1px solid rgba(203, 213, 225, 0.8);
+  border-radius: 8px;
+  padding: 5px 8px;
+}
+
+.pos-scan-issue-copy {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.pos-scan-issue-copy strong {
+  font-size: 12px;
+  color: var(--vd-ink);
+  word-break: break-word;
+}
+
+.pos-scan-issue-copy span {
+  font-size: 11px;
+  color: #b45309;
+}
+
+.pos-scan-hint-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 11.5px;
+  color: #1d4ed8;
+  background: #dbeafe;
+  border: 1px solid #93c5fd;
+  border-radius: 999px;
+  padding: 3px 9px;
+  cursor: pointer;
+  align-self: flex-start;
+}
+
+.pos-scan-preview-img {
+  width: 100%;
+  max-height: 70vh;
+  object-fit: contain;
+  border-radius: 10px;
+  border: 1px solid var(--vd-border);
+  background: #0f172a;
+}
