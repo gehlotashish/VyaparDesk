@@ -25,6 +25,8 @@ export const buildWhatsAppBillText = (sale, settings = {}) => {
   const invoiceNo = sale.invoiceNumber || sale.invoiceNo || '';
   const customerName = sale.customer?.name || sale.party || 'Valued Customer';
   const dateLabel = sale.date ? formatDate(sale.date) : formatDate(new Date());
+  const upiId = String(settings.upiId || '').trim();
+  const remaining = Number(sale.remainingAmount) || 0;
 
   const lines = [
     `*${storeName}*`,
@@ -49,9 +51,12 @@ export const buildWhatsAppBillText = (sale, settings = {}) => {
     `Paid: ${formatCurrency(Math.round(sale.paidAmount ?? sale.total ?? 0))} (${
       sale.paymentMethod || 'Cash'
     })`,
-    Number(sale.remainingAmount) > 0
-      ? `*Balance Due:* ${formatCurrency(Math.round(sale.remainingAmount))}`
+    remaining > 0
+      ? `*Balance Due:* ${formatCurrency(Math.round(remaining))}`
       : `Status: ${sale.status || 'Paid'}`,
+    upiId && (remaining > 0 || sale.paymentMethod === 'UPI')
+      ? `*Pay via UPI:* ${upiId}`
+      : null,
     `--------------------------------`,
     settings.invoiceFooter || 'Thank you for shopping with us!',
   ].filter(Boolean);
@@ -60,12 +65,42 @@ export const buildWhatsAppBillText = (sale, settings = {}) => {
 };
 
 /**
+ * Build a WhatsApp Click-to-Chat URL for a sale invoice.
+ */
+export const buildWhatsAppBillUrl = ({ phone, sale, settings = {} }) => {
+  const normalized = normalizeWhatsAppPhone(phone);
+  if (!normalized) return null;
+  const text = buildWhatsAppBillText(sale, settings);
+  return `https://wa.me/${normalized}?text=${encodeURIComponent(text)}`;
+};
+
+/**
+ * Pre-open a blank browser tab synchronously inside a click handler so async checkout
+ * can redirect it to wa.me without being blocked by the browser's popup blocker.
+ */
+export const preopenWhatsAppTab = () => {
+  try {
+    const win = window.open('', '_blank');
+    if (!win) return null;
+    win.opener = null;
+    try {
+      win.document.title = 'Opening WhatsApp Bill...';
+      win.document.body.innerHTML =
+        '<div style="font-family:system-ui,sans-serif;padding:32px;text-align:center;color:#102447;">' +
+        '<h3 style="margin:0 0 8px;">Preparing your WhatsApp bill...</h3>' +
+        '<p style="margin:0;color:#64748b;font-size:14px;">Redirecting to WhatsApp automatically.</p>' +
+        '</div>';
+    } catch {
+      // Ignore cross-context DOM write restrictions
+    }
+    return win;
+  } catch {
+    return null;
+  }
+};
+
+/**
  * Build a due-payment reminder message for a customer.
- * @param {object} opts
- * @param {string} opts.customerName
- * @param {number} opts.dueAmount
- * @param {string} opts.invoiceNumber
- * @param {object} opts.settings  – business settings (businessName, etc.)
  */
 export const buildWhatsAppReminderText = ({ customerName, dueAmount, invoiceNumber, settings = {} }) => {
   const storeName = settings.businessName || 'VyaparDesk Store';
@@ -106,25 +141,38 @@ export const openWhatsAppReminder = ({ phone, customerName, dueAmount, invoiceNu
 
 /**
  * Open WhatsApp Click-to-Chat (wa.me) with the pre-filled invoice message.
- * Returns { ok, reason } so UI can surface clear feedback if phone is invalid or popup blocked.
+ * Reuses a pre-opened window if supplied so async checkouts bypass popup blockers.
  */
-export const openWhatsAppBill = ({ phone, sale, settings = {} }) => {
-  const normalized = normalizeWhatsAppPhone(phone);
-  if (!normalized) {
+export const openWhatsAppBill = ({ phone, sale, settings = {}, targetWindow = null }) => {
+  const url = buildWhatsAppBillUrl({ phone, sale, settings });
+  if (!url) {
+    if (targetWindow && !targetWindow.closed) {
+      targetWindow.close();
+    }
     return {
       ok: false,
       reason: 'Enter a valid 10-digit Indian mobile number to send on WhatsApp.',
     };
   }
 
-  const text = buildWhatsAppBillText(sale, settings);
-  const url = `https://wa.me/${normalized}?text=${encodeURIComponent(text)}`;
-  const win = window.open(url, '_blank', 'noopener,noreferrer');
+  if (targetWindow && !targetWindow.closed) {
+    try {
+      targetWindow.opener = null;
+      targetWindow.location.replace(url);
+      targetWindow.focus?.();
+      return { ok: true, url };
+    } catch {
+      // Fall back to fresh window.open below
+    }
+  }
 
+  const win = window.open(url, '_blank', 'noopener,noreferrer');
   if (!win) {
     return {
       ok: false,
-      reason: 'Popup blocked by browser. Click "Send on WhatsApp" button to open chat.',
+      blocked: true,
+      url,
+      reason: 'Popup blocked by browser. Click "Send on WhatsApp" in the bill modal.',
     };
   }
 
