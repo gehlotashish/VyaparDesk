@@ -75,31 +75,6 @@ export const buildWhatsAppBillUrl = ({ phone, sale, settings = {} }) => {
 };
 
 /**
- * Pre-open a blank browser tab synchronously inside a click handler so async checkout
- * can redirect it to wa.me without being blocked by the browser's popup blocker.
- */
-export const preopenWhatsAppTab = () => {
-  try {
-    const win = window.open('', '_blank');
-    if (!win) return null;
-    win.opener = null;
-    try {
-      win.document.title = 'Opening WhatsApp Bill...';
-      win.document.body.innerHTML =
-        '<div style="font-family:system-ui,sans-serif;padding:32px;text-align:center;color:#102447;">' +
-        '<h3 style="margin:0 0 8px;">Preparing your WhatsApp bill...</h3>' +
-        '<p style="margin:0;color:#64748b;font-size:14px;">Redirecting to WhatsApp automatically.</p>' +
-        '</div>';
-    } catch {
-      // Ignore cross-context DOM write restrictions
-    }
-    return win;
-  } catch {
-    return null;
-  }
-};
-
-/**
  * Build a due-payment reminder message for a customer.
  */
 export const buildWhatsAppReminderText = ({ customerName, dueAmount, invoiceNumber, settings = {} }) => {
@@ -141,29 +116,15 @@ export const openWhatsAppReminder = ({ phone, customerName, dueAmount, invoiceNu
 
 /**
  * Open WhatsApp Click-to-Chat (wa.me) with the pre-filled invoice message.
- * Reuses a pre-opened window if supplied so async checkouts bypass popup blockers.
+ * Returns { ok, reason } so UI can surface clear feedback if phone is invalid or popup blocked.
  */
-export const openWhatsAppBill = ({ phone, sale, settings = {}, targetWindow = null }) => {
+export const openWhatsAppBill = ({ phone, sale, settings = {} }) => {
   const url = buildWhatsAppBillUrl({ phone, sale, settings });
   if (!url) {
-    if (targetWindow && !targetWindow.closed) {
-      targetWindow.close();
-    }
     return {
       ok: false,
       reason: 'Enter a valid 10-digit Indian mobile number to send on WhatsApp.',
     };
-  }
-
-  if (targetWindow && !targetWindow.closed) {
-    try {
-      targetWindow.opener = null;
-      targetWindow.location.replace(url);
-      targetWindow.focus?.();
-      return { ok: true, url };
-    } catch {
-      // Fall back to fresh window.open below
-    }
   }
 
   const win = window.open(url, '_blank', 'noopener,noreferrer');
@@ -172,7 +133,7 @@ export const openWhatsAppBill = ({ phone, sale, settings = {}, targetWindow = nu
       ok: false,
       blocked: true,
       url,
-      reason: 'Popup blocked by browser. Click "Send on WhatsApp" in the bill modal.',
+      reason: 'Popup blocked by browser. Click "Send on WhatsApp" button to open chat.',
     };
   }
 

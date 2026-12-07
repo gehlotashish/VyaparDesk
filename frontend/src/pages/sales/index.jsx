@@ -21,19 +21,21 @@ import Modal from '../../components/common/Modal';
 import PrintableInvoice from '../../components/common/PrintableInvoice';
 import { useUpiQrDataUrl } from '../../utils/upiQr';
 import { useToast } from '../../context/ToastContext';
-import { getCustomers, getProducts } from '../../utils/storage';
+import {
+  getCustomers,
+  getProducts,
+  getSales,
+  getSettings,
+  setProducts,
+  setSales,
+  setSettings,
+} from '../../utils/storage';
 import { formatCurrency, formatDate } from '../../utils/calculations';
 import { getAppSettings } from '../../data/demoData';
 import { extractApiError } from '../../services/api';
 import { customersApi, salesApi, syncWorkspaceFromBackend } from '../../services/vyaparApi';
-import {
-  normalizeWhatsAppPhone,
-  openWhatsAppBill,
-  preopenWhatsAppTab,
-} from '../../utils/whatsapp';
+import { openWhatsAppBill } from '../../utils/whatsapp';
 import './sales.css';
-
-const AUTO_WA_STORAGE_KEY = 'vyapardesk_pos_auto_whatsapp';
 
 const PAYMENT_OPTIONS = [
   { id: 'Cash', label: 'Cash', Icon: Banknote },
@@ -43,7 +45,7 @@ const PAYMENT_OPTIONS = [
 ];
 
 const Sales = () => {
-  const { success, error, warning, info } = useToast();
+  const { success, error } = useToast();
   const [products, setProductsState] = useState([]);
   const [customers, setCustomersState] = useState([]);
   const [searchQuery, setSearchQuery] = useState('');
@@ -51,7 +53,6 @@ const Sales = () => {
 
   const [cart, setCart] = useState([]);
   const [selectedCustomerId, setSelectedCustomerId] = useState('');
-  const [customWaPhone, setCustomWaPhone] = useState(null);
   const [discountPercent, setDiscountPercent] = useState(0);
   const [paymentMethod, setPaymentMethod] = useState('UPI');
   const [paidAmountInput, setPaidAmountInput] = useState('');
@@ -59,15 +60,7 @@ const Sales = () => {
   const [receiptSale, setReceiptSale] = useState(null);
   const [printFormat, setPrintFormat] = useState('a4');
   const [whatsappPhone, setWhatsappPhone] = useState('');
-  const [autoWaBlocked, setAutoWaBlocked] = useState(false);
   const [completingSale, setCompletingSale] = useState(false);
-  const [autoSendWhatsApp, setAutoSendWhatsApp] = useState(() => {
-    try {
-      return window.localStorage.getItem(AUTO_WA_STORAGE_KEY) !== 'false';
-    } catch {
-      return true;
-    }
-  });
 
   // Quick Add Customer Modal inside POS
   const [newCustOpen, setNewCustOpen] = useState(false);
@@ -103,20 +96,6 @@ const Sales = () => {
     const set = new Set(products.map((p) => p.category).filter(Boolean));
     return ['All', ...Array.from(set)];
   }, [products]);
-
-  const selectedCustomer = useMemo(
-    () =>
-      customers.find((c) => String(c.id) === String(selectedCustomerId)) ||
-      customers[0] ||
-      null,
-    [customers, selectedCustomerId]
-  );
-
-  const effectivePosPhone = useMemo(() => {
-    if (customWaPhone !== null) return customWaPhone;
-    const digits = String(selectedCustomer?.phone || '').replace(/\D/g, '');
-    return digits.length > 10 ? digits.slice(-10) : digits;
-  }, [customWaPhone, selectedCustomer]);
 
   const filteredProducts = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
@@ -202,17 +181,9 @@ const Sales = () => {
       return;
     }
 
-    const baseCustomer = selectedCustomer || {
-      id: '',
-      name: 'Walk-in Customer',
-      phone: '',
-    };
-    const trimmedPhone = effectivePosPhone.trim();
-    const customerPayload = {
-      ...baseCustomer,
-      phone: trimmedPhone || baseCustomer.phone || '',
-    };
-    const hasValidWaPhone = Boolean(normalizeWhatsAppPhone(customerPayload.phone));
+    const customer =
+      customers.find((c) => String(c.id) === String(selectedCustomerId)) ||
+      customers[0] || { id: '', name: 'Walk-in Customer', phone: '' };
 
     const total = cartSummary.grandTotal;
     const paidAmount =
@@ -222,11 +193,14 @@ const Sales = () => {
           : total
         : Math.min(total, Math.max(0, Number(paidAmountInput) || 0));
 
+    const soldQtyByProductId = new Map();
     const items = cart.map((item) => {
+      const pid = item.product.productId || item.product._id;
+      soldQtyByProductId.set(String(pid), (soldQtyByProductId.get(String(pid)) || 0) + item.quantity);
       const lineSub = item.product.sellingPrice * item.quantity;
       const discounted = lineSub * (1 - cartSummary.discPct / 100);
       return {
-        productId: item.product.productId || item.product._id,
+        productId: pid,
         quantity: item.quantity,
         discount: cartSummary.discPct,
         tax: 0,
@@ -234,17 +208,12 @@ const Sales = () => {
       };
     });
 
-    // Open blank tab synchronously inside the click event so browser popup blocker allows it
-    const waWindow =
-      autoSendWhatsApp && hasValidWaPhone ? preopenWhatsAppTab() : null;
-
     setCompletingSale(true);
-    setAutoWaBlocked(false);
 
     try {
       const createdSale = await salesApi.create({
         invoiceNumber,
-        customer: customerPayload,
+        customer,
         items,
         subtotal: cartSummary.subtotal,
         discount: cartSummary.discountAmount,
@@ -254,39 +223,37 @@ const Sales = () => {
         paymentMethod,
       });
 
-      const resolvedPhone = customerPayload.phone;
-      const latestSettings = getAppSettings();
+      // Optimistically update local cache so stock, sales, and next invoice update instantly
+      const existingSales = getSales().filter(Boolean);
+      setSales([createdSale, ...existingSales]);
+      const updatedProducts = getProducts().map((p) => {
+        const pid = String(p?.productId || p?._id || p?.id || '');
+        const soldQty = soldQtyByProductId.get(pid) || 0;
+        if (!soldQty) return p;
+        return { ...p, currentStock: Math.max(0, (Number(p.currentStock) || 0) - soldQty) };
+      });
+      setProducts(updatedProducts);
+      const storedSettings = getSettings();
+      if (storedSettings && Object.keys(storedSettings).length > 0) {
+        setSettings({
+          ...storedSettings,
+          nextInvoiceNumber: (Number(storedSettings.nextInvoiceNumber) || 1026) + 1,
+        });
+      }
 
+      const customerPhone = customer?.phone || '';
       setCart([]);
       setDiscountPercent(0);
       setPaidAmountInput('');
-      setCustomWaPhone(null);
-      setWhatsappPhone(resolvedPhone);
+      setWhatsappPhone(customerPhone);
       setReceiptSale(createdSale);
       success(`Invoice ${createdSale.invoiceNumber} created (${formatCurrency(total)})`);
 
-      if (autoSendWhatsApp) {
-        if (hasValidWaPhone) {
-          const res = openWhatsAppBill({
-            phone: resolvedPhone,
-            sale: createdSale,
-            settings: latestSettings,
-            targetWindow: waWindow,
-          });
-          if (!res.ok) {
-            setAutoWaBlocked(true);
-            warning(res.reason);
-          }
-        } else {
-          info('Bill saved! Enter a 10-digit WhatsApp number below to send.');
-        }
-      }
-
-      await syncWorkspaceFromBackend();
+      // Sync full snapshot in the background without blocking checkout completion
+      syncWorkspaceFromBackend().catch((syncErr) => {
+        console.warn('Background workspace sync skipped:', syncErr?.message);
+      });
     } catch (err) {
-      if (waWindow && !waWindow.closed) {
-        waWindow.close();
-      }
       error(extractApiError(err, 'Failed to complete sale'));
     } finally {
       setCompletingSale(false);
@@ -310,7 +277,6 @@ const Sales = () => {
       await syncWorkspaceFromBackend();
       if (created?.id) {
         setSelectedCustomerId(String(created.id));
-        setCustomWaPhone(null);
       }
       success(`${created.name} added & selected`);
       setNewCustForm({ name: '', phone: '', address: '', state: 'Rajasthan' });
@@ -474,7 +440,6 @@ const Sales = () => {
                     setNewCustOpen(true);
                   } else {
                     setSelectedCustomerId(e.target.value);
-                    setCustomWaPhone(null);
                   }
                 }}
               >
@@ -485,27 +450,6 @@ const Sales = () => {
                 ))}
                 <option value="__new__">+ Add New Customer</option>
               </select>
-            </div>
-
-            <div className="vd-field full">
-              <label htmlFor="pos-wa-mobile">
-                <MessageCircle
-                  size={12}
-                  style={{ marginRight: 4, verticalAlign: 'middle', color: '#16a34a' }}
-                />
-                Customer WhatsApp Number
-              </label>
-              <input
-                id="pos-wa-mobile"
-                type="tel"
-                maxLength={10}
-                className="vd-input"
-                placeholder="10-digit mobile for auto WhatsApp bill"
-                value={effectivePosPhone}
-                onChange={(e) =>
-                  setCustomWaPhone(e.target.value.replace(/\D/g, '').slice(0, 10))
-                }
-              />
             </div>
           </div>
 
@@ -667,34 +611,6 @@ const Sales = () => {
             )}
           </div>
 
-          <label
-            style={{
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: 8,
-              fontSize: 12.5,
-              fontWeight: 600,
-              color: '#334155',
-              cursor: 'pointer',
-            }}
-          >
-            <input
-              type="checkbox"
-              checked={autoSendWhatsApp}
-              onChange={(e) => {
-                const checked = e.target.checked;
-                setAutoSendWhatsApp(checked);
-                try {
-                  window.localStorage.setItem(AUTO_WA_STORAGE_KEY, String(checked));
-                } catch {
-                  // Ignore storage errors
-                }
-              }}
-              style={{ accentColor: '#16a34a', width: 15, height: 15 }}
-            />
-            <span>Auto-open WhatsApp bill after sale completes</span>
-          </label>
-
           <button
             type="button"
             className="vd-btn vd-btn-primary"
@@ -809,21 +725,6 @@ const Sales = () => {
                 gap: 10,
               }}
             >
-              {autoWaBlocked && (
-                <div
-                  style={{
-                    width: '100%',
-                    fontSize: 12,
-                    fontWeight: 600,
-                    color: '#b45309',
-                    background: '#fef3c7',
-                    borderRadius: 8,
-                    padding: '6px 10px',
-                  }}
-                >
-                  Browser blocked the automatic tab. Click &ldquo;Send on WhatsApp&rdquo; below to send immediately.
-                </div>
-              )}
               <div className="vd-field" style={{ flex: 1, minWidth: 190 }}>
                 <label htmlFor="wa-bill-phone" style={{ color: '#166534' }}>
                   Customer WhatsApp Number (Free Click-to-Chat)
@@ -856,8 +757,6 @@ const Sales = () => {
                   });
                   if (!res.ok) {
                     error(res.reason);
-                  } else {
-                    setAutoWaBlocked(false);
                   }
                 }}
               >

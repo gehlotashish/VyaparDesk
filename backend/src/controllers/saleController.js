@@ -52,20 +52,33 @@ export const createSale = asyncHandler(async (req, res) => {
     throw new AppError('Sale must include at least one item.', 400);
   }
 
-  const settings = await Settings.findOne({ userId: req.user.sub });
-  const invNo =
-    invoiceNumber ||
-    `${settings?.invoicePrefix || 'INV-'}${settings?.nextInvoiceNumber || Date.now()}`;
-
-  const normalizedItems = [];
-  for (const item of items) {
+  const parsedItems = items.map((item) => {
     const pid = item.productId || item.product?.productId || item.product?._id;
     const qty = Number(item.quantity) || 0;
     if (!pid || qty <= 0) {
       throw new AppError('Each sale item requires a valid product and quantity.', 400);
     }
+    return { raw: item, pid: String(pid), qty };
+  });
 
-    const product = await Product.findOne({ _id: pid, userId: req.user.sub });
+  const uniqueProductIds = [...new Set(parsedItems.map((i) => i.pid))];
+  const [settings, products] = await Promise.all([
+    Settings.findOne({ userId: req.user.sub }).lean(),
+    Product.find({ _id: { $in: uniqueProductIds }, userId: req.user.sub }).lean(),
+  ]);
+
+  const invNo =
+    invoiceNumber ||
+    `${settings?.invoicePrefix || 'INV-'}${settings?.nextInvoiceNumber || Date.now()}`;
+
+  const productById = new Map(products.map((p) => [String(p._id), { ...p }]));
+  const normalizedItems = [];
+  const movementDocs = [];
+  const netStockDeltaById = new Map();
+  const now = new Date();
+
+  for (const { raw: item, pid, qty } of parsedItems) {
+    const product = productById.get(pid);
     if (!product) {
       throw new AppError('Referenced product not found.', 404);
     }
@@ -74,19 +87,20 @@ export const createSale = asyncHandler(async (req, res) => {
     }
 
     const prevStock = product.currentStock;
-    product.currentStock = Math.max(0, prevStock - qty);
-    await product.save();
+    const nextStock = Math.max(0, prevStock - qty);
+    product.currentStock = nextStock;
+    netStockDeltaById.set(pid, (netStockDeltaById.get(pid) || 0) + qty);
 
-    await StockMovement.create({
+    movementDocs.push({
       userId: req.user.sub,
       productId: product._id,
       productName: product.productName,
       type: 'OUT',
       quantity: qty,
       previousStock: prevStock,
-      newStock: product.currentStock,
+      newStock: nextStock,
       reason: `Sale #${invNo}`,
-      date: new Date(),
+      date: now,
     });
 
     normalizedItems.push({
@@ -101,36 +115,56 @@ export const createSale = asyncHandler(async (req, res) => {
     });
   }
 
+  const bulkOps = Array.from(netStockDeltaById.entries()).map(([pid, totalDeduct]) => ({
+    updateOne: {
+      filter: { _id: pid, userId: req.user.sub },
+      update: { $inc: { currentStock: -totalDeduct } },
+    },
+  }));
+
   const totalNum = Number(total) || 0;
-  const paidNum = paidAmount === undefined ? totalNum : Math.min(totalNum, Math.max(0, Number(paidAmount) || 0));
+  const paidNum =
+    paidAmount === undefined
+      ? totalNum
+      : Math.min(totalNum, Math.max(0, Number(paidAmount) || 0));
   const remainingNum = Math.max(0, totalNum - paidNum);
   const status = remainingNum === 0 ? 'Paid' : paidNum > 0 ? 'Partial' : 'Pending';
 
-  const sale = await Sale.create({
-    userId: req.user.sub,
-    invoiceNumber: invNo,
-    customerId: customer?.id || customer?._id || undefined,
-    customerName: customer?.name || 'Walk-in Customer',
-    customerPhone: customer?.phone || '',
-    customerGstin: customer?.gstin || '',
-    customerState: customer?.state || 'Rajasthan',
-    date: new Date(),
-    supplyType,
-    items: normalizedItems,
-    subtotal: Number(subtotal) || 0,
-    discount: Number(discount) || 0,
-    tax: Number(tax) || 0,
-    total: totalNum,
-    paidAmount: paidNum,
-    remainingAmount: remainingNum,
-    paymentMethod,
-    status,
-  });
+  const dbWrites = [
+    Sale.create({
+      userId: req.user.sub,
+      invoiceNumber: invNo,
+      customerId: customer?.id || customer?._id || undefined,
+      customerName: customer?.name || 'Walk-in Customer',
+      customerPhone: customer?.phone || '',
+      customerGstin: customer?.gstin || '',
+      customerState: customer?.state || 'Rajasthan',
+      date: now,
+      supplyType,
+      items: normalizedItems,
+      subtotal: Number(subtotal) || 0,
+      discount: Number(discount) || 0,
+      tax: Number(tax) || 0,
+      total: totalNum,
+      paidAmount: paidNum,
+      remainingAmount: remainingNum,
+      paymentMethod,
+      status,
+    }),
+    Product.bulkWrite(bulkOps),
+    StockMovement.insertMany(movementDocs),
+  ];
 
   if (settings) {
-    settings.nextInvoiceNumber = (Number(settings.nextInvoiceNumber) || 1026) + 1;
-    await settings.save();
+    dbWrites.push(
+      Settings.updateOne(
+        { _id: settings._id },
+        { $set: { nextInvoiceNumber: (Number(settings.nextInvoiceNumber) || 1026) + 1 } }
+      )
+    );
   }
+
+  const [sale] = await Promise.all(dbWrites);
 
   return sendSuccess(res, formatSale(sale.toObject()), 'Sale completed', 201);
 });
@@ -141,7 +175,8 @@ export const recordSalePayment = asyncHandler(async (req, res) => {
     throw new AppError('Sale invoice not found.', 404);
   }
 
-  const amount = req.body?.amount === undefined ? sale.remainingAmount : Number(req.body.amount);
+  const amount =
+    req.body?.amount === undefined ? sale.remainingAmount : Number(req.body.amount);
   if (Number.isNaN(amount) || amount <= 0) {
     throw new AppError('Valid payment amount is required.', 400);
   }

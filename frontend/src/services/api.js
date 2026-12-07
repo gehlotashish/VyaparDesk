@@ -5,7 +5,7 @@ const API_BASE_URL = rawApiUrl.endsWith('/api') ? rawApiUrl : `${rawApiUrl}/api`
 
 const api = axios.create({
   baseURL: API_BASE_URL,
-  timeout: 15000,
+  timeout: 45000,
   headers: {
     'Content-Type': 'application/json',
   },
@@ -25,6 +25,9 @@ api.interceptors.request.use((config) => {
 });
 
 export const extractApiError = (error, fallback = 'Request failed. Please try again.') => {
+  if (error?.code === 'ECONNABORTED' || /timeout/i.test(error?.message || '')) {
+    return 'Server took too long to respond. Please check Transactions before retrying.';
+  }
   return error?.response?.data?.message || error?.message || fallback;
 };
 

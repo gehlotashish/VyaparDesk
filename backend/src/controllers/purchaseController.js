@@ -34,48 +34,75 @@ export const createPurchase = asyncHandler(async (req, res) => {
   }
 
   const purNo = purchaseNumber || `PUR-${Math.floor(4013 + Math.random() * 50000)}`;
+  const validItems = items
+    .map((item) => ({
+      pid: item.productId ? String(item.productId) : '',
+      qty: Number(item.quantity) || 0,
+    }))
+    .filter((item) => item.pid && item.qty > 0);
 
-  for (const item of items) {
-    const pid = item.productId;
-    const qty = Number(item.quantity) || 0;
-    if (!pid || qty <= 0) continue;
+  const uniqueIds = [...new Set(validItems.map((i) => i.pid))];
+  const products = uniqueIds.length
+    ? await Product.find({ _id: { $in: uniqueIds }, userId: req.user.sub }).lean()
+    : [];
 
-    const product = await Product.findOne({ _id: pid, userId: req.user.sub });
-    if (product) {
-      const prevStock = Number(product.currentStock) || 0;
-      product.currentStock = prevStock + qty;
-      await product.save();
+  const productById = new Map(products.map((p) => [String(p._id), { ...p }]));
+  const stockDeltaById = new Map();
+  const movementDocs = [];
+  const now = new Date();
 
-      await StockMovement.create({
-        userId: req.user.sub,
-        productId: product._id,
-        productName: product.productName,
-        type: 'IN',
-        quantity: qty,
-        previousStock: prevStock,
-        newStock: product.currentStock,
-        reason: `Purchase #${purNo}`,
-        date: new Date(),
-      });
-    }
+  for (const { pid, qty } of validItems) {
+    const product = productById.get(pid);
+    if (!product) continue;
+
+    const prevStock = Number(product.currentStock) || 0;
+    const nextStock = prevStock + qty;
+    product.currentStock = nextStock;
+    stockDeltaById.set(pid, (stockDeltaById.get(pid) || 0) + qty);
+
+    movementDocs.push({
+      userId: req.user.sub,
+      productId: product._id,
+      productName: product.productName,
+      type: 'IN',
+      quantity: qty,
+      previousStock: prevStock,
+      newStock: nextStock,
+      reason: `Purchase #${purNo}`,
+      date: now,
+    });
   }
 
+  const bulkOps = Array.from(stockDeltaById.entries()).map(([pid, delta]) => ({
+    updateOne: {
+      filter: { _id: pid, userId: req.user.sub },
+      update: { $inc: { currentStock: delta } },
+    },
+  }));
+
   const totalNum = Number(total) || 0;
-  const created = await Purchase.create({
-    userId: req.user.sub,
-    purchaseNumber: purNo,
-    supplierId: supplierId || undefined,
-    supplierName,
-    date: date ? new Date(date) : new Date(),
-    items,
-    subtotal: Number(subtotal) || 0,
-    discount: Number(discount) || 0,
-    tax: Number(tax) || 0,
-    total: totalNum,
-    paidAmount: 0,
-    remainingAmount: totalNum,
-    status: 'Pending',
-  });
+  const writes = [
+    Purchase.create({
+      userId: req.user.sub,
+      purchaseNumber: purNo,
+      supplierId: supplierId || undefined,
+      supplierName,
+      date: date ? new Date(date) : now,
+      items,
+      subtotal: Number(subtotal) || 0,
+      discount: Number(discount) || 0,
+      tax: Number(tax) || 0,
+      total: totalNum,
+      paidAmount: 0,
+      remainingAmount: totalNum,
+      status: 'Pending',
+    }),
+  ];
+
+  if (bulkOps.length) writes.push(Product.bulkWrite(bulkOps));
+  if (movementDocs.length) writes.push(StockMovement.insertMany(movementDocs));
+
+  const [created] = await Promise.all(writes);
 
   return sendSuccess(res, mapPurchase(created.toObject()), 'Purchase recorded', 201);
 });
@@ -86,7 +113,8 @@ export const recordPurchasePayment = asyncHandler(async (req, res) => {
     throw new AppError('Purchase bill not found.', 404);
   }
 
-  const amount = req.body?.amount === undefined ? purchase.remainingAmount : Number(req.body.amount);
+  const amount =
+    req.body?.amount === undefined ? purchase.remainingAmount : Number(req.body.amount);
   if (Number.isNaN(amount) || amount <= 0) {
     throw new AppError('Valid payment amount is required.', 400);
   }

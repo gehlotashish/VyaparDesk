@@ -4,7 +4,11 @@ import User from '../models/User.js';
 import Settings from '../models/Settings.js';
 import { AppError } from '../utils/asyncHandler.js';
 import { signAuthToken } from '../utils/jwt.js';
-import { ensureUserDefaults, seedSampleBusinessData } from './seedService.js';
+import {
+  ensureDemoAccountSeeded,
+  ensureUserDefaults,
+  seedSampleBusinessData,
+} from './seedService.js';
 import {
   deliverPasswordResetOtp,
   isSmsConfigured,
@@ -62,6 +66,10 @@ export const registerUser = async ({ fullName, businessName, mobile, email, pass
 export const loginUser = async ({ identifier, password }) => {
   const raw = identifier.trim();
   const cleanEmail = raw.toLowerCase();
+
+  if (cleanEmail === 'ashish@vyapardesk.in' || raw === '9829012345') {
+    await ensureDemoAccountSeeded();
+  }
 
   const user = await User.findOne({
     $or: [{ email: cleanEmail }, { mobile: raw }],

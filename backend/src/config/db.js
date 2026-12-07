@@ -14,7 +14,7 @@ const connectDB = async () => {
 
   if (!connectionPromise) {
     connectionPromise = mongoose
-      .connect(uri, { serverSelectionTimeoutMS: 5000 })
+      .connect(uri, { serverSelectionTimeoutMS: 10000 })
       .catch((err) => {
         connectionPromise = null;
         throw err;
