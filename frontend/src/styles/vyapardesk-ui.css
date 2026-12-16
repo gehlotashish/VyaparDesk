@@ -1121,3 +1121,37 @@
   width: 45%;
   height: 24px;
 }
+
+/* Sortable Table Header */
+.vd-sort-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  background: transparent;
+  border: none;
+  padding: 0;
+  font: inherit;
+  color: inherit;
+  text-transform: inherit;
+  letter-spacing: inherit;
+  cursor: pointer;
+  transition: color 0.14s ease;
+}
+
+.vd-sort-btn.num {
+  justify-content: flex-end;
+  width: 100%;
+}
+
+.vd-sort-btn:hover,
+.vd-sort-btn.active {
+  color: var(--vd-navy);
+}
+
+.vd-sort-btn.active svg {
+  color: var(--vd-orange);
+}
+
+.vd-sort-idle {
+  opacity: 0.45;
+}

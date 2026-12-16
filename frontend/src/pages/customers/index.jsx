@@ -11,8 +11,10 @@ import {
   Wallet,
 } from 'lucide-react';
 import Modal from '../../components/common/Modal';
+import SortableHeader from '../../components/common/SortableHeader';
 import StatCard from '../../components/common/StatCard';
 import TablePagination from '../../components/common/TablePagination';
+import { sortRows, toggleSortConfig } from '../../utils/tableSort';
 import { useToast } from '../../context/ToastContext';
 import { getCustomers, getSales } from '../../utils/storage';
 import { formatCurrency, formatDate } from '../../utils/calculations';
@@ -36,6 +38,7 @@ const Customers = () => {
   const [balanceFilter, setBalanceFilter] = useState('All');
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
+  const [sortConfig, setSortConfig] = useState(null);
 
   const [formOpen, setFormOpen] = useState(false);
   const [editingId, setEditingId] = useState(null);
@@ -90,7 +93,7 @@ const Customers = () => {
 
   const filteredCustomers = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
-    return enrichedCustomers.filter((c) => {
+    const list = enrichedCustomers.filter((c) => {
       const matchesQ =
         !q ||
         c.name?.toLowerCase().includes(q) ||
@@ -100,7 +103,13 @@ const Customers = () => {
       const matchesBal = balanceFilter === 'All' || c.outstanding > 0;
       return matchesQ && matchesBal;
     });
-  }, [enrichedCustomers, searchQuery, balanceFilter]);
+    return sortRows(list, sortConfig, {
+      name: (c) => c.name || '',
+      bills: (c) => Number(c.ordersCount) || 0,
+      billed: (c) => Number(c.totalBilled) || 0,
+      outstanding: (c) => Number(c.outstanding) || 0,
+    });
+  }, [enrichedCustomers, searchQuery, balanceFilter, sortConfig]);
 
   const openAdd = () => {
     setEditingId(null);
@@ -244,12 +253,43 @@ const Customers = () => {
           <table className="vd-table">
             <thead>
               <tr>
-                <th>Customer</th>
+                <th>
+                  <SortableHeader
+                    label="Customer"
+                    sortKey="name"
+                    sortConfig={sortConfig}
+                    onSort={(k) => setSortConfig((prev) => toggleSortConfig(prev, k))}
+                  />
+                </th>
                 <th>Contact</th>
                 <th>State</th>
-                <th className="num">Bills</th>
-                <th className="num">Total Billed</th>
-                <th className="num">Outstanding</th>
+                <th className="num">
+                  <SortableHeader
+                    label="Bills"
+                    sortKey="bills"
+                    sortConfig={sortConfig}
+                    onSort={(k) => setSortConfig((prev) => toggleSortConfig(prev, k))}
+                    align="right"
+                  />
+                </th>
+                <th className="num">
+                  <SortableHeader
+                    label="Total Billed"
+                    sortKey="billed"
+                    sortConfig={sortConfig}
+                    onSort={(k) => setSortConfig((prev) => toggleSortConfig(prev, k))}
+                    align="right"
+                  />
+                </th>
+                <th className="num">
+                  <SortableHeader
+                    label="Outstanding"
+                    sortKey="outstanding"
+                    sortConfig={sortConfig}
+                    onSort={(k) => setSortConfig((prev) => toggleSortConfig(prev, k))}
+                    align="right"
+                  />
+                </th>
                 <th className="actions-col">Actions</th>
               </tr>
             </thead>

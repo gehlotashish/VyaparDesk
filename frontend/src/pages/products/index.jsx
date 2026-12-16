@@ -10,8 +10,10 @@ import {
   Trash2,
 } from 'lucide-react';
 import Modal from '../../components/common/Modal';
+import SortableHeader from '../../components/common/SortableHeader';
 import StatCard from '../../components/common/StatCard';
 import TablePagination from '../../components/common/TablePagination';
+import { sortRows, toggleSortConfig } from '../../utils/tableSort';
 import { useToast } from '../../context/ToastContext';
 import { getProducts } from '../../utils/storage';
 import { calculateInventoryValue, formatCurrency } from '../../utils/calculations';
@@ -41,6 +43,7 @@ const Products = () => {
   const [stockFilter, setStockFilter] = useState('All');
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
+  const [sortConfig, setSortConfig] = useState(null);
 
   const [formOpen, setFormOpen] = useState(false);
   const [editingId, setEditingId] = useState(null);
@@ -76,7 +79,7 @@ const Products = () => {
 
   const filteredProducts = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
-    return products.filter((p) => {
+    const list = products.filter((p) => {
       const matchesQ =
         !q ||
         p.productName?.toLowerCase().includes(q) ||
@@ -93,7 +96,13 @@ const Products = () => {
         (stockFilter === 'Healthy' && stock > min);
       return matchesQ && matchesCat && matchesStock;
     });
-  }, [products, searchQuery, categoryFilter, stockFilter]);
+    return sortRows(list, sortConfig, {
+      name: (p) => p.productName || '',
+      purchase: (p) => Number(p.purchasePrice) || 0,
+      selling: (p) => Number(p.sellingPrice) || 0,
+      stock: (p) => Number(p.currentStock) || 0,
+    });
+  }, [products, searchQuery, categoryFilter, stockFilter, sortConfig]);
 
   const openAddModal = () => {
     setEditingId(null);
@@ -261,12 +270,43 @@ const Products = () => {
             <table className="vd-table">
               <thead>
                 <tr>
-                  <th>Product</th>
+                  <th>
+                    <SortableHeader
+                      label="Product"
+                      sortKey="name"
+                      sortConfig={sortConfig}
+                      onSort={(k) => setSortConfig((prev) => toggleSortConfig(prev, k))}
+                    />
+                  </th>
                   <th>Category</th>
                   <th>SKU</th>
-                  <th className="num">Purchase</th>
-                  <th className="num">Selling</th>
-                  <th className="num">Stock</th>
+                  <th className="num">
+                    <SortableHeader
+                      label="Purchase"
+                      sortKey="purchase"
+                      sortConfig={sortConfig}
+                      onSort={(k) => setSortConfig((prev) => toggleSortConfig(prev, k))}
+                      align="right"
+                    />
+                  </th>
+                  <th className="num">
+                    <SortableHeader
+                      label="Selling"
+                      sortKey="selling"
+                      sortConfig={sortConfig}
+                      onSort={(k) => setSortConfig((prev) => toggleSortConfig(prev, k))}
+                      align="right"
+                    />
+                  </th>
+                  <th className="num">
+                    <SortableHeader
+                      label="Stock"
+                      sortKey="stock"
+                      sortConfig={sortConfig}
+                      onSort={(k) => setSortConfig((prev) => toggleSortConfig(prev, k))}
+                      align="right"
+                    />
+                  </th>
                   <th>Status</th>
                   <th className="actions-col">Actions</th>
                 </tr>

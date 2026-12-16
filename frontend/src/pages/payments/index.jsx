@@ -10,8 +10,10 @@ import {
   Wallet,
 } from 'lucide-react';
 import Modal from '../../components/common/Modal';
+import SortableHeader from '../../components/common/SortableHeader';
 import StatCard from '../../components/common/StatCard';
 import TablePagination from '../../components/common/TablePagination';
+import { sortRows, toggleSortConfig } from '../../utils/tableSort';
 import { useToast } from '../../context/ToastContext';
 import { getPurchases, getSales, getSettings } from '../../utils/storage';
 import { formatCurrency, formatDate } from '../../utils/calculations';
@@ -27,6 +29,7 @@ const Payments = () => {
   const [statusFilter, setStatusFilter] = useState('all');
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
+  const [sortConfig, setSortConfig] = useState(null);
   const [settings, setSettings] = useState({});
 
   const [paymentModal, setPaymentModal] = useState(null); // { kind: 'sale'|'purchase', record }
@@ -46,25 +49,35 @@ const Payments = () => {
     return () => window.removeEventListener('vyapardesk-data-updated', load);
   }, []);
 
-  const receivables = useMemo(
-    () =>
-      sales.filter(
-        (s) =>
-          (Number(s.remainingAmount) || 0) > 0 &&
-          (statusFilter === 'all' || s.status?.toLowerCase() === statusFilter)
-      ),
-    [sales, statusFilter]
-  );
+  const receivables = useMemo(() => {
+    const list = sales.filter(
+      (s) =>
+        (Number(s.remainingAmount) || 0) > 0 &&
+        (statusFilter === 'all' || s.status?.toLowerCase() === statusFilter)
+    );
+    return sortRows(list, sortConfig, {
+      invoice: (s) => s.invoiceNumber || '',
+      party: (s) => s.customer?.name || '',
+      date: (s) => new Date(s.date || 0).getTime(),
+      total: (s) => Number(s.total) || 0,
+      due: (s) => Number(s.remainingAmount) || 0,
+    });
+  }, [sales, statusFilter, sortConfig]);
 
-  const payables = useMemo(
-    () =>
-      purchases.filter(
-        (p) =>
-          (Number(p.remainingAmount) || 0) > 0 &&
-          (statusFilter === 'all' || p.status?.toLowerCase() === statusFilter)
-      ),
-    [purchases, statusFilter]
-  );
+  const payables = useMemo(() => {
+    const list = purchases.filter(
+      (p) =>
+        (Number(p.remainingAmount) || 0) > 0 &&
+        (statusFilter === 'all' || p.status?.toLowerCase() === statusFilter)
+    );
+    return sortRows(list, sortConfig, {
+      invoice: (p) => p.purchaseNumber || '',
+      party: (p) => p.supplierName || '',
+      date: (p) => new Date(p.date || 0).getTime(),
+      total: (p) => Number(p.total) || 0,
+      due: (p) => Number(p.remainingAmount) || 0,
+    });
+  }, [purchases, statusFilter, sortConfig]);
 
   const stats = useMemo(() => {
     const totalRec = sales.reduce((s, x) => s + (Number(x.remainingAmount) || 0), 0);
@@ -284,12 +297,49 @@ const Payments = () => {
               <table className="vd-table">
                 <thead>
                   <tr>
-                    <th>Invoice</th>
-                    <th>Customer</th>
-                    <th>Date</th>
-                    <th className="num">Total</th>
+                    <th>
+                      <SortableHeader
+                        label="Invoice"
+                        sortKey="invoice"
+                        sortConfig={sortConfig}
+                        onSort={(k) => setSortConfig((prev) => toggleSortConfig(prev, k))}
+                      />
+                    </th>
+                    <th>
+                      <SortableHeader
+                        label="Customer"
+                        sortKey="party"
+                        sortConfig={sortConfig}
+                        onSort={(k) => setSortConfig((prev) => toggleSortConfig(prev, k))}
+                      />
+                    </th>
+                    <th>
+                      <SortableHeader
+                        label="Date"
+                        sortKey="date"
+                        sortConfig={sortConfig}
+                        onSort={(k) => setSortConfig((prev) => toggleSortConfig(prev, k))}
+                      />
+                    </th>
+                    <th className="num">
+                      <SortableHeader
+                        label="Total"
+                        sortKey="total"
+                        sortConfig={sortConfig}
+                        onSort={(k) => setSortConfig((prev) => toggleSortConfig(prev, k))}
+                        align="right"
+                      />
+                    </th>
                     <th className="num">Paid</th>
-                    <th className="num">Due</th>
+                    <th className="num">
+                      <SortableHeader
+                        label="Due"
+                        sortKey="due"
+                        sortConfig={sortConfig}
+                        onSort={(k) => setSortConfig((prev) => toggleSortConfig(prev, k))}
+                        align="right"
+                      />
+                    </th>
                     <th>Status</th>
                     <th className="actions-col">Action</th>
                   </tr>
@@ -388,12 +438,49 @@ const Payments = () => {
             <table className="vd-table">
               <thead>
                 <tr>
-                  <th>Bill No.</th>
-                  <th>Supplier</th>
-                  <th>Date</th>
-                  <th className="num">Total</th>
+                  <th>
+                    <SortableHeader
+                      label="Bill No."
+                      sortKey="invoice"
+                      sortConfig={sortConfig}
+                      onSort={(k) => setSortConfig((prev) => toggleSortConfig(prev, k))}
+                    />
+                  </th>
+                  <th>
+                    <SortableHeader
+                      label="Supplier"
+                      sortKey="party"
+                      sortConfig={sortConfig}
+                      onSort={(k) => setSortConfig((prev) => toggleSortConfig(prev, k))}
+                    />
+                  </th>
+                  <th>
+                    <SortableHeader
+                      label="Date"
+                      sortKey="date"
+                      sortConfig={sortConfig}
+                      onSort={(k) => setSortConfig((prev) => toggleSortConfig(prev, k))}
+                    />
+                  </th>
+                  <th className="num">
+                    <SortableHeader
+                      label="Total"
+                      sortKey="total"
+                      sortConfig={sortConfig}
+                      onSort={(k) => setSortConfig((prev) => toggleSortConfig(prev, k))}
+                      align="right"
+                    />
+                  </th>
                   <th className="num">Paid</th>
-                  <th className="num">Payable</th>
+                  <th className="num">
+                    <SortableHeader
+                      label="Payable"
+                      sortKey="due"
+                      sortConfig={sortConfig}
+                      onSort={(k) => setSortConfig((prev) => toggleSortConfig(prev, k))}
+                      align="right"
+                    />
+                  </th>
                   <th>Status</th>
                   <th className="actions-col">Action</th>
                 </tr>

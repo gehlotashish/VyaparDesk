@@ -15,8 +15,10 @@ import {
 } from 'lucide-react';
 import Modal from '../../components/common/Modal';
 import PrintableInvoice from '../../components/common/PrintableInvoice';
+import SortableHeader from '../../components/common/SortableHeader';
 import StatCard from '../../components/common/StatCard';
 import TablePagination from '../../components/common/TablePagination';
+import { sortRows, toggleSortConfig } from '../../utils/tableSort';
 import { getPurchases, getSales } from '../../utils/storage';
 import { filterByDateRange, formatCurrency, formatDate } from '../../utils/calculations';
 import { getAppSettings } from '../../data/demoData';
@@ -35,6 +37,7 @@ const Transactions = () => {
   const [searchQuery, setSearchQuery] = useState('');
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
+  const [sortConfig, setSortConfig] = useState(null);
   const [selectedTx, setSelectedTx] = useState(null);
   const [printFormat, setPrintFormat] = useState('a4');
   const [waPhone, setWaPhone] = useState('');
@@ -127,7 +130,7 @@ const Transactions = () => {
 
   const filtered = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
-    return allTransactions.filter((t) => {
+    const list = allTransactions.filter((t) => {
       const matchesTab =
         activeTab === 'all' ||
         (activeTab === 'sales' && t.type === 'Sale') ||
@@ -140,7 +143,14 @@ const Transactions = () => {
         t.paymentMethod.toLowerCase().includes(q);
       return matchesTab && matchesStatus && matchesQ;
     });
-  }, [allTransactions, activeTab, statusFilter, searchQuery]);
+    return sortRows(list, sortConfig, {
+      date: (t) => new Date(t.date || 0).getTime(),
+      invoiceNo: (t) => t.invoiceNo || '',
+      party: (t) => t.party || '',
+      total: (t) => Number(t.total) || 0,
+      due: (t) => Number(t.remainingAmount) || 0,
+    });
+  }, [allTransactions, activeTab, statusFilter, searchQuery, sortConfig]);
 
   const statusBadgeClass = (status) => {
     if (status === 'Paid' || status === 'Done') return 'vd-badge-success';
@@ -287,13 +297,50 @@ const Transactions = () => {
             <table className="vd-table">
               <thead>
                 <tr>
-                  <th>Date</th>
-                  <th>Invoice / Bill No.</th>
-                  <th>Party Name</th>
+                  <th>
+                    <SortableHeader
+                      label="Date"
+                      sortKey="date"
+                      sortConfig={sortConfig}
+                      onSort={(k) => setSortConfig((prev) => toggleSortConfig(prev, k))}
+                    />
+                  </th>
+                  <th>
+                    <SortableHeader
+                      label="Invoice / Bill No."
+                      sortKey="invoiceNo"
+                      sortConfig={sortConfig}
+                      onSort={(k) => setSortConfig((prev) => toggleSortConfig(prev, k))}
+                    />
+                  </th>
+                  <th>
+                    <SortableHeader
+                      label="Party Name"
+                      sortKey="party"
+                      sortConfig={sortConfig}
+                      onSort={(k) => setSortConfig((prev) => toggleSortConfig(prev, k))}
+                    />
+                  </th>
                   <th>Type</th>
                   <th>Payment</th>
-                  <th className="num">Amount</th>
-                  <th className="num">Due</th>
+                  <th className="num">
+                    <SortableHeader
+                      label="Amount"
+                      sortKey="total"
+                      sortConfig={sortConfig}
+                      onSort={(k) => setSortConfig((prev) => toggleSortConfig(prev, k))}
+                      align="right"
+                    />
+                  </th>
+                  <th className="num">
+                    <SortableHeader
+                      label="Due"
+                      sortKey="due"
+                      sortConfig={sortConfig}
+                      onSort={(k) => setSortConfig((prev) => toggleSortConfig(prev, k))}
+                      align="right"
+                    />
+                  </th>
                   <th>Status</th>
                   <th className="actions-col">Details</th>
                 </tr>
