@@ -7,7 +7,6 @@ import { signAuthToken } from '../utils/jwt.js';
 import {
   ensureDemoAccountSeeded,
   ensureUserDefaults,
-  seedSampleBusinessData,
 } from './seedService.js';
 import {
   deliverPasswordResetOtp,
@@ -57,7 +56,6 @@ export const registerUser = async ({ fullName, businessName, mobile, email, pass
   });
 
   await ensureUserDefaults(user);
-  await seedSampleBusinessData(user._id);
 
   const token = signAuthToken(user);
   return { token, user: sanitizeUser(user) };

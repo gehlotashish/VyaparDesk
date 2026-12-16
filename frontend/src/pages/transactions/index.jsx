@@ -3,20 +3,25 @@ import { Link } from 'react-router-dom';
 import {
   ArrowLeftRight,
   Clock,
+  Download,
   Eye,
   MessageCircle,
   Plus,
+  Printer,
   Receipt,
   Search,
   ShoppingCart,
   Truck,
 } from 'lucide-react';
 import Modal from '../../components/common/Modal';
+import PrintableInvoice from '../../components/common/PrintableInvoice';
 import StatCard from '../../components/common/StatCard';
 import { getPurchases, getSales } from '../../utils/storage';
 import { filterByDateRange, formatCurrency, formatDate } from '../../utils/calculations';
 import { getAppSettings } from '../../data/demoData';
 import { openWhatsAppBill } from '../../utils/whatsapp';
+import { useUpiQrDataUrl } from '../../utils/upiQr';
+import { downloadCsv } from '../../utils/csvExport';
 import { useToast } from '../../context/ToastContext';
 
 const Transactions = () => {
@@ -28,7 +33,23 @@ const Transactions = () => {
   const [dateRange, setDateRange] = useState('all');
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedTx, setSelectedTx] = useState(null);
+  const [printFormat, setPrintFormat] = useState('a4');
   const [waPhone, setWaPhone] = useState('');
+
+  const appSettings = getAppSettings();
+  const printableSale =
+    selectedTx?.type === 'Sale'
+      ? {
+          ...selectedTx,
+          invoiceNumber: selectedTx.invoiceNo,
+          customer: { name: selectedTx.party, phone: selectedTx.partyPhone },
+        }
+      : null;
+
+  const { qrDataUrl, payableAmount } = useUpiQrDataUrl({
+    sale: printableSale,
+    settings: appSettings,
+  });
 
   useEffect(() => {
     const load = () => {
@@ -132,6 +153,30 @@ const Transactions = () => {
           <p>Unified log of all sales invoices, purchase bills, and payment statuses</p>
         </div>
         <div className="vd-page-actions">
+          <button
+            type="button"
+            className="vd-btn vd-btn-outline"
+            disabled={filtered.length === 0}
+            onClick={() => {
+              downloadCsv(
+                `VyaparDesk-Transactions-${new Date().toISOString().slice(0, 10)}.csv`,
+                ['Date', 'Invoice/Bill No', 'Party', 'Type', 'Payment', 'Total', 'Paid', 'Due', 'Status'],
+                filtered.map((t) => [
+                  formatDate(t.date),
+                  t.invoiceNo,
+                  t.party,
+                  t.type,
+                  t.paymentMethod,
+                  Math.round(t.total || 0),
+                  Math.round(t.paidAmount || 0),
+                  Math.round(t.remainingAmount || 0),
+                  t.status,
+                ])
+              );
+            }}
+          >
+            <Download size={15} /> Export CSV
+          </button>
           <Link to="/purchases" className="vd-btn vd-btn-outline">
             <Truck size={15} /> New Purchase
           </Link>
@@ -302,13 +347,36 @@ const Transactions = () => {
         title={`${selectedTx?.type || ''} Details — #${selectedTx?.invoiceNo || ''}`}
         size="lg"
         footer={
-          <button
-            type="button"
-            className="vd-btn vd-btn-primary"
-            onClick={() => setSelectedTx(null)}
-          >
-            Close
-          </button>
+          <>
+            {selectedTx?.type === 'Sale' && (
+              <>
+                <select
+                  className="vd-select"
+                  style={{ width: 'auto', padding: '7px 10px', fontSize: 12.5 }}
+                  value={printFormat}
+                  onChange={(e) => setPrintFormat(e.target.value)}
+                  aria-label="Print layout format"
+                >
+                  <option value="a4">A4 Invoice</option>
+                  <option value="thermal">80mm Thermal</option>
+                </select>
+                <button
+                  type="button"
+                  className="vd-btn vd-btn-outline"
+                  onClick={() => window.print()}
+                >
+                  <Printer size={15} /> Print Bill
+                </button>
+              </>
+            )}
+            <button
+              type="button"
+              className="vd-btn vd-btn-primary"
+              onClick={() => setSelectedTx(null)}
+            >
+              Close
+            </button>
+          </>
         }
       >
         {selectedTx && (
@@ -342,7 +410,6 @@ const Transactions = () => {
                   <tr>
                     <th>Item</th>
                     <th className="num">Qty</th>
-                    <th className="num">Tax</th>
                     <th className="num">Line Total</th>
                   </tr>
                 </thead>
@@ -351,7 +418,6 @@ const Transactions = () => {
                     <tr key={idx}>
                       <td>{item.product?.productName || item.productName || 'Item'}</td>
                       <td className="num">{item.quantity}</td>
-                      <td className="num">{item.tax || 0}%</td>
                       <td className="num">
                         {formatCurrency(Math.round(item.lineTotal || item.total || 0))}
                       </td>
@@ -409,9 +475,27 @@ const Transactions = () => {
                 </button>
               </div>
             )}
+
+            {selectedTx.type === 'Sale' && qrDataUrl && payableAmount > 0 && (
+              <div className="vd-upi-qr-box">
+                <img src={qrDataUrl} alt="Dynamic UPI QR Code" className="vd-upi-qr-img" />
+                <div className="vd-upi-qr-info">
+                  <strong>Scan &amp; Pay {formatCurrency(Math.round(payableAmount))}</strong>
+                  <span>UPI ID: {appSettings.upiId}</span>
+                  <span>Works with GPay, PhonePe, Paytm &amp; BHIM</span>
+                </div>
+              </div>
+            )}
           </>
         )}
       </Modal>
+
+      <PrintableInvoice
+        sale={printableSale}
+        settings={appSettings}
+        format={printFormat}
+        qrDataUrl={qrDataUrl}
+      />
     </div>
   );
 };

@@ -7,6 +7,8 @@ import {
   CreditCard,
   Loader2,
   MessageCircle,
+  Mic,
+  MicOff,
   Minus,
   Plus,
   Printer,
@@ -25,6 +27,7 @@ import Modal from '../../components/common/Modal';
 import PrintableInvoice from '../../components/common/PrintableInvoice';
 import { useUpiQrDataUrl } from '../../utils/upiQr';
 import { compressImageToBase64 } from '../../utils/imageCompress';
+import { isSpeechRecognitionSupported, parseVoiceOrder } from '../../utils/voiceBilling';
 import { useToast } from '../../context/ToastContext';
 import {
   getCustomers,
@@ -66,6 +69,7 @@ const Sales = () => {
   const [invoiceNumber, setInvoiceNumber] = useState('');
   const [receiptSale, setReceiptSale] = useState(null);
   const [printFormat, setPrintFormat] = useState('a4');
+  const [listeningVoice, setListeningVoice] = useState(false);
   const [whatsappPhone, setWhatsappPhone] = useState('');
   const [completingSale, setCompletingSale] = useState(false);
 
@@ -434,6 +438,53 @@ const Sales = () => {
     );
   }, [customers, cleanedCustomerHint]);
 
+  const handleVoiceBill = () => {
+    if (!isSpeechRecognitionSupported()) {
+      error('Voice billing is supported in Chrome or Edge browser.');
+      return;
+    }
+    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+    const recognition = new SpeechRecognition();
+    recognition.lang = 'en-IN';
+    recognition.interimResults = false;
+    recognition.maxAlternatives = 1;
+
+    setListeningVoice(true);
+    recognition.onresult = (event) => {
+      const transcript = event.results?.[0]?.[0]?.transcript || '';
+      const matched = parseVoiceOrder(transcript, products);
+      if (matched.length === 0) {
+        warning(`Heard "${transcript}" — no matching product found.`);
+        return;
+      }
+      applyScannedItemsToCart(
+        matched.map((m) => ({ productId: m.product.productId, quantity: m.quantity }))
+      );
+      success(
+        `Voice added: ${matched.map((m) => `${m.quantity}x ${m.product.productName}`).join(', ')}`
+      );
+    };
+    recognition.onerror = () => {
+      error('Could not capture voice. Please allow microphone permission.');
+      setListeningVoice(false);
+    };
+    recognition.onend = () => {
+      setListeningVoice(false);
+    };
+    recognition.start();
+  };
+
+  useEffect(() => {
+    const onKeyDown = (e) => {
+      if (e.key === 'F2') {
+        e.preventDefault();
+        searchInputRef.current?.focus();
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, []);
+
   const resolvedPaidNow =
     paidAmountInput === ''
       ? paymentMethod === 'Udhaar / Credit'
@@ -482,17 +533,27 @@ const Sales = () => {
       <div className="pos-layout">
         {/* Left: Product Search & Grid */}
         <div className="vd-surface-card pos-catalog-card">
-          <div className="vd-toolbar" style={{ marginBottom: 0 }}>
-            <div className="vd-search-box" style={{ maxWidth: 'none' }}>
+          <div className="vd-toolbar" style={{ marginBottom: 0, gap: 10 }}>
+            <div className="vd-search-box" style={{ maxWidth: 'none', flex: 1 }}>
               <Search size={16} />
               <input
                 ref={searchInputRef}
                 type="text"
-                placeholder="Search products by name, brand, or SKU..."
+                placeholder="Search products by name, brand, or SKU... (F2)"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
               />
             </div>
+            <button
+              type="button"
+              className={`vd-btn ${listeningVoice ? 'vd-btn-primary' : 'vd-btn-outline'} vd-btn-sm`}
+              onClick={handleVoiceBill}
+              disabled={listeningVoice}
+              title='Voice Billing: e.g. "2 Tata Salt aur 1 Atta"'
+            >
+              {listeningVoice ? <MicOff size={15} /> : <Mic size={15} />}
+              {listeningVoice ? 'Listening...' : 'Voice Bill'}
+            </button>
           </div>
 
           <div className="pos-category-pills">
@@ -830,6 +891,25 @@ const Sales = () => {
                 value={paidAmountInput}
                 onChange={(e) => setPaidAmountInput(e.target.value)}
               />
+              {cartSummary.grandTotal > 0 && (
+                <div style={{ display: 'flex', gap: 6, marginTop: 6 }}>
+                  {[
+                    { label: 'Full', val: String(cartSummary.grandTotal) },
+                    { label: '50%', val: String(Math.round(cartSummary.grandTotal / 2)) },
+                    { label: '₹0', val: '0' },
+                  ].map((q) => (
+                    <button
+                      key={q.label}
+                      type="button"
+                      className="vd-btn vd-btn-outline vd-btn-sm"
+                      style={{ padding: '2px 8px', fontSize: 11 }}
+                      onClick={() => setPaidAmountInput(q.val)}
+                    >
+                      {q.label}
+                    </button>
+                  ))}
+                </div>
+              )}
             </div>
           </div>
 

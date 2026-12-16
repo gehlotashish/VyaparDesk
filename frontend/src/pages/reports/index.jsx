@@ -16,14 +16,19 @@ import {
 } from 'recharts';
 import {
   BarChart3,
+  Download,
+  MessageCircle,
+  Moon,
   Receipt,
   ShoppingCart,
   TrendingUp,
   Truck,
 } from 'lucide-react';
+import Modal from '../../components/common/Modal';
 import StatCard from '../../components/common/StatCard';
-import { getExpenses, getPurchases, getSales } from '../../utils/storage';
+import { getExpenses, getPurchases, getSales, getSettings } from '../../utils/storage';
 import { filterByDateRange, formatCurrency, formatDate } from '../../utils/calculations';
+import { downloadCsv } from '../../utils/csvExport';
 
 const CHART_COLORS = ['#102447', '#ff8500', '#2563eb', '#16a34a', '#8b5cf6', '#f59e0b'];
 
@@ -33,6 +38,70 @@ const Reports = () => {
   const [expenses, setExpensesState] = useState([]);
   const [dateRange, setDateRange] = useState('month');
   const [activeTab, setActiveTab] = useState('sales'); // sales, profit, purchases, expenses
+  const [dayCloseOpen, setDayCloseOpen] = useState(false);
+
+  const todaySummary = useMemo(() => {
+    const todayKey = new Date().toISOString().slice(0, 10);
+    const isToday = (d) => {
+      if (!d) return false;
+      try {
+        return new Date(d).toISOString().slice(0, 10) === todayKey;
+      } catch {
+        return false;
+      }
+    };
+
+    const todaySales = sales.filter((s) => isToday(s.date || s.createdAt));
+    const todayExpenses = expenses.filter((e) => isToday(e.date || e.createdAt));
+
+    let totalSales = 0;
+    let cashCollected = 0;
+    let upiCollected = 0;
+    let cardCollected = 0;
+    let udhaarDue = 0;
+
+    todaySales.forEach((s) => {
+      totalSales += Number(s.total) || 0;
+      const paid = Number(s.paidAmount) || 0;
+      udhaarDue += Number(s.remainingAmount) || 0;
+      if (s.paymentMethod === 'Cash') cashCollected += paid;
+      else if (s.paymentMethod === 'UPI') upiCollected += paid;
+      else if (s.paymentMethod === 'Card') cardCollected += paid;
+      else cashCollected += paid;
+    });
+
+    const expenseTotal = todayExpenses.reduce((sum, e) => sum + (Number(e.amount) || 0), 0);
+    const netCashInDrawer = Math.round(cashCollected - expenseTotal);
+
+    return {
+      billCount: todaySales.length,
+      totalSales: Math.round(totalSales),
+      cashCollected: Math.round(cashCollected),
+      upiCollected: Math.round(upiCollected),
+      cardCollected: Math.round(cardCollected),
+      udhaarDue: Math.round(udhaarDue),
+      expenseTotal: Math.round(expenseTotal),
+      netCashInDrawer,
+    };
+  }, [sales, expenses]);
+
+  const handleShareDayCloseWhatsApp = () => {
+    const storeName = getSettings()?.businessName || 'VyaparDesk Store';
+    const text = [
+      `*${storeName} — Aaj ka Hisaab (${formatDate(new Date())})*`,
+      `--------------------------------`,
+      `Bills Today: ${todaySummary.billCount}`,
+      `*Total Sales:* ${formatCurrency(todaySummary.totalSales)}`,
+      `• Cash: ${formatCurrency(todaySummary.cashCollected)}`,
+      `• UPI: ${formatCurrency(todaySummary.upiCollected)}`,
+      `• Card: ${formatCurrency(todaySummary.cardCollected)}`,
+      `• New Udhaar Given: ${formatCurrency(todaySummary.udhaarDue)}`,
+      `Expenses: -${formatCurrency(todaySummary.expenseTotal)}`,
+      `--------------------------------`,
+      `*Net Cash in Drawer:* ${formatCurrency(todaySummary.netCashInDrawer)}`,
+    ].join('\n');
+    window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, '_blank', 'noopener,noreferrer');
+  };
 
   useEffect(() => {
     const load = () => {
@@ -121,6 +190,35 @@ const Reports = () => {
             <option value="year">Last 1 Year</option>
             <option value="all">All Time</option>
           </select>
+          <button
+            type="button"
+            className="vd-btn vd-btn-outline"
+            onClick={() => setDayCloseOpen(true)}
+          >
+            <Moon size={15} /> Day Close (Aaj ka Hisaab)
+          </button>
+          <button
+            type="button"
+            className="vd-btn vd-btn-primary"
+            onClick={() => {
+              downloadCsv(
+                `VyaparDesk-Sales-Report-${dateRange}.csv`,
+                ['Date', 'Invoice No', 'Customer', 'Payment', 'Total', 'Paid', 'Due', 'Status'],
+                rangedSales.map((s) => [
+                  formatDate(s.date),
+                  s.invoiceNumber,
+                  s.customer?.name || 'Customer',
+                  s.paymentMethod,
+                  Math.round(s.total || 0),
+                  Math.round(s.paidAmount || 0),
+                  Math.round(s.remainingAmount || 0),
+                  s.status,
+                ])
+              );
+            }}
+          >
+            <Download size={15} /> Export CSV
+          </button>
         </div>
       </div>
 
@@ -415,6 +513,86 @@ const Reports = () => {
           )}
         </div>
       </div>
+
+      {/* Today's Closing Summary Modal */}
+      <Modal
+        open={dayCloseOpen}
+        onClose={() => setDayCloseOpen(false)}
+        title={`Today's Closing Summary — ${formatDate(new Date())}`}
+        size="sm"
+        footer={
+          <>
+            <button
+              type="button"
+              className="vd-btn"
+              style={{ backgroundColor: '#16a34a', color: '#ffffff' }}
+              onClick={handleShareDayCloseWhatsApp}
+            >
+              <MessageCircle size={15} /> Share on WhatsApp
+            </button>
+            <button
+              type="button"
+              className="vd-btn vd-btn-primary"
+              onClick={() => setDayCloseOpen(false)}
+            >
+              Close
+            </button>
+          </>
+        }
+      >
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+          <div className="vd-switch-row">
+            <div className="vd-switch-copy">
+              <strong>Total Sales ({todaySummary.billCount} bills)</strong>
+              <span>Cash + UPI + Card + Udhaar</span>
+            </div>
+            <strong style={{ color: '#102447', fontSize: 16 }}>
+              {formatCurrency(todaySummary.totalSales)}
+            </strong>
+          </div>
+          <div className="vd-switch-row">
+            <div className="vd-switch-copy">
+              <strong>Cash / UPI / Card Collected</strong>
+              <span>
+                Cash {formatCurrency(todaySummary.cashCollected)} • UPI{' '}
+                {formatCurrency(todaySummary.upiCollected)} • Card{' '}
+                {formatCurrency(todaySummary.cardCollected)}
+              </span>
+            </div>
+            <strong>
+              {formatCurrency(
+                todaySummary.cashCollected + todaySummary.upiCollected + todaySummary.cardCollected
+              )}
+            </strong>
+          </div>
+          <div className="vd-switch-row">
+            <div className="vd-switch-copy">
+              <strong>New Udhaar (Credit Due)</strong>
+              <span>Pending from today&apos;s bills</span>
+            </div>
+            <strong style={{ color: '#dc2626' }}>{formatCurrency(todaySummary.udhaarDue)}</strong>
+          </div>
+          <div className="vd-switch-row">
+            <div className="vd-switch-copy">
+              <strong>Today&apos;s Expenses</strong>
+              <span>Cash paid out today</span>
+            </div>
+            <strong style={{ color: '#ea580c' }}>-{formatCurrency(todaySummary.expenseTotal)}</strong>
+          </div>
+          <div
+            className="vd-switch-row"
+            style={{ background: '#f5f7fc', borderColor: '#cbd5e1' }}
+          >
+            <div className="vd-switch-copy">
+              <strong>Net Cash in Drawer</strong>
+              <span>Cash Collected − Today&apos;s Expenses</span>
+            </div>
+            <strong style={{ color: '#16a34a', fontSize: 17 }}>
+              {formatCurrency(todaySummary.netCashInDrawer)}
+            </strong>
+          </div>
+        </div>
+      </Modal>
     </div>
   );
 };
