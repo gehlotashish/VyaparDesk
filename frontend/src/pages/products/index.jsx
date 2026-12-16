@@ -11,6 +11,7 @@ import {
 } from 'lucide-react';
 import Modal from '../../components/common/Modal';
 import StatCard from '../../components/common/StatCard';
+import TablePagination from '../../components/common/TablePagination';
 import { useToast } from '../../context/ToastContext';
 import { getProducts } from '../../utils/storage';
 import { calculateInventoryValue, formatCurrency } from '../../utils/calculations';
@@ -38,6 +39,8 @@ const Products = () => {
   const [searchQuery, setSearchQuery] = useState('');
   const [categoryFilter, setCategoryFilter] = useState('All');
   const [stockFilter, setStockFilter] = useState('All');
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(10);
 
   const [formOpen, setFormOpen] = useState(false);
   const [editingId, setEditingId] = useState(null);
@@ -253,6 +256,7 @@ const Products = () => {
             <p>Adjust your search/filters or add a new product to your catalog.</p>
           </div>
         ) : (
+          <>
           <div className="vd-table-wrap">
             <table className="vd-table">
               <thead>
@@ -268,7 +272,14 @@ const Products = () => {
                 </tr>
               </thead>
               <tbody>
-                {filteredProducts.map((product) => {
+                {filteredProducts
+                  .slice(
+                    (Math.min(page, Math.max(1, Math.ceil(filteredProducts.length / pageSize))) - 1) *
+                      pageSize,
+                    Math.min(page, Math.max(1, Math.ceil(filteredProducts.length / pageSize))) *
+                      pageSize
+                  )
+                  .map((product) => {
                   const stock = Number(product.currentStock) || 0;
                   const min = Number(product.minimumStock) || 0;
                   const stockBadge =
@@ -329,6 +340,14 @@ const Products = () => {
               </tbody>
             </table>
           </div>
+          <TablePagination
+            totalItems={filteredProducts.length}
+            page={page}
+            pageSize={pageSize}
+            onPageChange={setPage}
+            onPageSizeChange={setPageSize}
+          />
+          </>
         )}
       </div>
 

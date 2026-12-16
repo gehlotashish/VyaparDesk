@@ -978,4 +978,146 @@
     max-width: none;
     width: 100%;
   }
+
+  .vd-pagination {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+}
+
+/* Sticky table header inside scrollable container */
+.vd-table-wrap {
+  max-height: 540px;
+  overflow: auto;
+}
+
+.vd-table thead th {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background: #f8fafc;
+}
+
+/* Pagination Bar */
+.vd-pagination {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-top: 14px;
+  margin-top: 10px;
+  border-top: 1px solid var(--vd-border);
+  font-size: 12.5px;
+  color: var(--vd-muted);
+}
+
+.vd-pagination strong {
+  color: var(--vd-navy);
+}
+
+.vd-pagination-controls {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.vd-pagination-size {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.vd-pagination-btns {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.vd-pagination-page {
+  font-weight: 600;
+  color: var(--vd-navy);
+  min-width: 44px;
+  text-align: center;
+}
+
+/* Shimmer Skeleton Page Loader */
+@keyframes vdShimmer {
+  0% {
+    background-position: -400px 0;
+  }
+  100% {
+    background-position: 400px 0;
+  }
+}
+
+.vd-skeleton-line,
+.vd-skeleton-card {
+  background: linear-gradient(90deg, #edf1f7 25%, #f8fafc 50%, #edf1f7 75%);
+  background-size: 800px 100%;
+  animation: vdShimmer 1.35s ease-in-out infinite;
+  border-radius: 10px;
+}
+
+.vd-skeleton-page {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.vd-skeleton-header {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.vd-skeleton-kpis {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+}
+
+@media (max-width: 1024px) {
+  .vd-skeleton-kpis {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 600px) {
+  .vd-skeleton-kpis {
+    grid-template-columns: 1fr;
+  }
+}
+
+.vd-skeleton-card {
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.vd-skeleton-line.h-title {
+  width: 220px;
+  height: 24px;
+}
+
+.vd-skeleton-line.h-sub {
+  width: 320px;
+  max-width: 85%;
+  height: 14px;
+}
+
+.vd-skeleton-line.h-btn {
+  width: 130px;
+  height: 36px;
+}
+
+.vd-skeleton-line.h-kpi-label {
+  width: 60%;
+  height: 12px;
+}
+
+.vd-skeleton-line.h-kpi-val {
+  width: 45%;
+  height: 24px;
 }

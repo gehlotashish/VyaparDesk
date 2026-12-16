@@ -56,6 +56,7 @@ const Sales = () => {
   const { success, error, warning } = useToast();
   const scanInputRef = useRef(null);
   const searchInputRef = useRef(null);
+  const cartSectionRef = useRef(null);
   const [products, setProductsState] = useState([]);
   const [customers, setCustomersState] = useState([]);
   const [searchQuery, setSearchQuery] = useState('');
@@ -631,7 +632,7 @@ const Sales = () => {
         </div>
 
         {/* Right: Shopping Cart & Checkout */}
-        <div className="vd-surface-card pos-cart-card">
+        <div ref={cartSectionRef} className="vd-surface-card pos-cart-card">
           <div className="vd-card-head" style={{ marginBottom: 0 }}>
             <div>
               <h2>
@@ -1160,6 +1161,27 @@ const Sales = () => {
         format={printFormat}
         qrDataUrl={qrDataUrl}
       />
+
+      {cart.length > 0 && (
+        <div className="pos-mobile-cart-bar">
+          <div>
+            <strong>
+              {cart.reduce((s, i) => s + i.quantity, 0)} item(s) •{' '}
+              {formatCurrency(cartSummary.grandTotal)}
+            </strong>
+            <span>Tap to review &amp; complete bill</span>
+          </div>
+          <button
+            type="button"
+            className="vd-btn vd-btn-primary vd-btn-sm"
+            onClick={() =>
+              cartSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+            }
+          >
+            <ShoppingCart size={15} /> View Bill
+          </button>
+        </div>
+      )}
 
       {/* Quick Add New Customer Modal */}
       <Modal

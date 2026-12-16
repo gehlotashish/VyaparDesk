@@ -16,6 +16,7 @@ import {
 import Modal from '../../components/common/Modal';
 import PrintableInvoice from '../../components/common/PrintableInvoice';
 import StatCard from '../../components/common/StatCard';
+import TablePagination from '../../components/common/TablePagination';
 import { getPurchases, getSales } from '../../utils/storage';
 import { filterByDateRange, formatCurrency, formatDate } from '../../utils/calculations';
 import { getAppSettings } from '../../data/demoData';
@@ -32,6 +33,8 @@ const Transactions = () => {
   const [statusFilter, setStatusFilter] = useState('All');
   const [dateRange, setDateRange] = useState('all');
   const [searchQuery, setSearchQuery] = useState('');
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(10);
   const [selectedTx, setSelectedTx] = useState(null);
   const [printFormat, setPrintFormat] = useState('a4');
   const [waPhone, setWaPhone] = useState('');
@@ -279,6 +282,7 @@ const Transactions = () => {
             <p>Try switching tabs or resetting the date and status filters.</p>
           </div>
         ) : (
+          <>
           <div className="vd-table-wrap">
             <table className="vd-table">
               <thead>
@@ -295,7 +299,13 @@ const Transactions = () => {
                 </tr>
               </thead>
               <tbody>
-                {filtered.map((tx) => (
+                {filtered
+                  .slice(
+                    (Math.min(page, Math.max(1, Math.ceil(filtered.length / pageSize))) - 1) *
+                      pageSize,
+                    Math.min(page, Math.max(1, Math.ceil(filtered.length / pageSize))) * pageSize
+                  )
+                  .map((tx) => (
                   <tr key={tx.id}>
                     <td>{formatDate(tx.date)}</td>
                     <td className="vd-cell-title">#{tx.invoiceNo}</td>
@@ -337,6 +347,14 @@ const Transactions = () => {
               </tbody>
             </table>
           </div>
+          <TablePagination
+            totalItems={filtered.length}
+            page={page}
+            pageSize={pageSize}
+            onPageChange={setPage}
+            onPageSizeChange={setPageSize}
+          />
+          </>
         )}
       </div>
 

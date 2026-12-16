@@ -12,6 +12,7 @@ import {
 } from 'lucide-react';
 import Modal from '../../components/common/Modal';
 import StatCard from '../../components/common/StatCard';
+import TablePagination from '../../components/common/TablePagination';
 import { useToast } from '../../context/ToastContext';
 import { getCustomers, getSales } from '../../utils/storage';
 import { formatCurrency, formatDate } from '../../utils/calculations';
@@ -33,6 +34,8 @@ const Customers = () => {
   const [sales, setSalesState] = useState([]);
   const [searchQuery, setSearchQuery] = useState('');
   const [balanceFilter, setBalanceFilter] = useState('All');
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(10);
 
   const [formOpen, setFormOpen] = useState(false);
   const [editingId, setEditingId] = useState(null);
@@ -251,7 +254,14 @@ const Customers = () => {
               </tr>
             </thead>
             <tbody>
-              {filteredCustomers.map((c) => (
+              {filteredCustomers
+                .slice(
+                  (Math.min(page, Math.max(1, Math.ceil(filteredCustomers.length / pageSize))) - 1) *
+                    pageSize,
+                  Math.min(page, Math.max(1, Math.ceil(filteredCustomers.length / pageSize))) *
+                    pageSize
+                )
+                .map((c) => (
                 <tr key={c.id}>
                   <td>
                     <span className="vd-cell-title">{c.name}</span>
@@ -310,6 +320,13 @@ const Customers = () => {
             </tbody>
           </table>
         </div>
+        <TablePagination
+          totalItems={filteredCustomers.length}
+          page={page}
+          pageSize={pageSize}
+          onPageChange={setPage}
+          onPageSizeChange={setPageSize}
+        />
       </div>
 
       {/* Add / Edit Modal */}

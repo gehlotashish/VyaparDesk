@@ -11,6 +11,7 @@ import {
 } from 'lucide-react';
 import Modal from '../../components/common/Modal';
 import StatCard from '../../components/common/StatCard';
+import TablePagination from '../../components/common/TablePagination';
 import { useToast } from '../../context/ToastContext';
 import { getPurchases, getSales, getSettings } from '../../utils/storage';
 import { formatCurrency, formatDate } from '../../utils/calculations';
@@ -24,6 +25,8 @@ const Payments = () => {
   const [purchases, setPurchasesState] = useState([]);
   const [activeTab, setActiveTab] = useState('receivables');
   const [statusFilter, setStatusFilter] = useState('all');
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(10);
   const [settings, setSettings] = useState({});
 
   const [paymentModal, setPaymentModal] = useState(null); // { kind: 'sale'|'purchase', record }
@@ -276,6 +279,7 @@ const Payments = () => {
               <p>There are no pending Udhaar receivables matching your filter.</p>
             </div>
           ) : (
+            <>
             <div className="vd-table-wrap">
               <table className="vd-table">
                 <thead>
@@ -291,7 +295,14 @@ const Payments = () => {
                   </tr>
                 </thead>
                 <tbody>
-                  {receivables.map((s) => (
+                  {receivables
+                    .slice(
+                      (Math.min(page, Math.max(1, Math.ceil(receivables.length / pageSize))) - 1) *
+                        pageSize,
+                      Math.min(page, Math.max(1, Math.ceil(receivables.length / pageSize))) *
+                        pageSize
+                    )
+                    .map((s) => (
                     <tr key={s.invoiceNumber}>
                       <td className="vd-cell-title">#{s.invoiceNumber}</td>
                       <td>
@@ -354,6 +365,14 @@ const Payments = () => {
                 </tbody>
               </table>
             </div>
+            <TablePagination
+              totalItems={receivables.length}
+              page={page}
+              pageSize={pageSize}
+              onPageChange={setPage}
+              onPageSizeChange={setPageSize}
+            />
+            </>
           )
         ) : payables.length === 0 ? (
           <div className="vd-empty">
@@ -364,6 +383,7 @@ const Payments = () => {
             <p>All supplier purchase bills are settled.</p>
           </div>
         ) : (
+          <>
           <div className="vd-table-wrap">
             <table className="vd-table">
               <thead>
@@ -379,7 +399,13 @@ const Payments = () => {
                 </tr>
               </thead>
               <tbody>
-                {payables.map((p) => (
+                {payables
+                  .slice(
+                    (Math.min(page, Math.max(1, Math.ceil(payables.length / pageSize))) - 1) *
+                      pageSize,
+                    Math.min(page, Math.max(1, Math.ceil(payables.length / pageSize))) * pageSize
+                  )
+                  .map((p) => (
                   <tr key={p.purchaseNumber}>
                     <td className="vd-cell-title">#{p.purchaseNumber}</td>
                     <td>{p.supplierName}</td>
@@ -417,6 +443,14 @@ const Payments = () => {
               </tbody>
             </table>
           </div>
+          <TablePagination
+            totalItems={payables.length}
+            page={page}
+            pageSize={pageSize}
+            onPageChange={setPage}
+            onPageSizeChange={setPageSize}
+          />
+          </>
         )}
       </div>
 
