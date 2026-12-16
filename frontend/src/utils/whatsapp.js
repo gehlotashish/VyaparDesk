@@ -115,6 +115,69 @@ export const openWhatsAppReminder = ({ phone, customerName, dueAmount, invoiceNu
 };
 
 /**
+ * Format a Udhaar payment-received confirmation message for WhatsApp.
+ */
+export const buildWhatsAppPaymentReceiptText = ({
+  customerName,
+  amountPaid,
+  remainingAmount,
+  invoiceNumber,
+  settings = {},
+}) => {
+  const storeName = settings.businessName || 'VyaparDesk Store';
+  const lines = [
+    `*${storeName} — Payment Receipt*`,
+    ``,
+    `Namaste *${customerName || 'Customer'}* ji! 🙏`,
+    ``,
+    `Aapka *${formatCurrency(Math.round(amountPaid || 0))}* ka payment receive ho gaya hai${
+      invoiceNumber ? ` (Invoice #${invoiceNumber})` : ''
+    }.`,
+    Number(remainingAmount) > 0
+      ? `*Remaining Balance:* ${formatCurrency(Math.round(remainingAmount))}`
+      : `*Status:* Full Payment Clear ✅`,
+    ``,
+    `Dhanyavaad! 😊`,
+    `– ${storeName}`,
+  ];
+  return lines.join('\n');
+};
+
+/**
+ * Open WhatsApp with a pre-filled payment-received receipt.
+ */
+export const openWhatsAppPaymentReceipt = ({
+  phone,
+  customerName,
+  amountPaid,
+  remainingAmount,
+  invoiceNumber,
+  settings = {},
+}) => {
+  const normalized = normalizeWhatsAppPhone(phone);
+  if (!normalized) {
+    return {
+      ok: false,
+      reason: `${customerName || 'Customer'} ka valid 10-digit mobile number nahi hai.`,
+    };
+  }
+
+  const text = buildWhatsAppPaymentReceiptText({
+    customerName,
+    amountPaid,
+    remainingAmount,
+    invoiceNumber,
+    settings,
+  });
+  const url = `https://wa.me/${normalized}?text=${encodeURIComponent(text)}`;
+  const win = window.open(url, '_blank', 'noopener,noreferrer');
+  if (!win) {
+    return { ok: false, reason: 'Popup blocked. Browser mein popup allow karo.' };
+  }
+  return { ok: true, url };
+};
+
+/**
  * Open WhatsApp Click-to-Chat (wa.me) with the pre-filled invoice message.
  * Returns { ok, reason } so UI can surface clear feedback if phone is invalid or popup blocked.
  */

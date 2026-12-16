@@ -16,7 +16,7 @@ import { getPurchases, getSales, getSettings } from '../../utils/storage';
 import { formatCurrency, formatDate } from '../../utils/calculations';
 import { extractApiError } from '../../services/api';
 import { purchasesApi, salesApi, syncWorkspaceFromBackend } from '../../services/vyaparApi';
-import { normalizeWhatsAppPhone, openWhatsAppReminder } from '../../utils/whatsapp';
+import { normalizeWhatsAppPhone, openWhatsAppPaymentReceipt, openWhatsAppReminder } from '../../utils/whatsapp';
 
 const Payments = () => {
   const { success, error, info } = useToast();
@@ -29,6 +29,8 @@ const Payments = () => {
   const [paymentModal, setPaymentModal] = useState(null); // { kind: 'sale'|'purchase', record }
   const [amountInput, setAmountInput] = useState('');
   const [sendingBulk, setSendingBulk] = useState(false);
+  const [receiptInfo, setReceiptInfo] = useState(null);
+  const [receiptPhone, setReceiptPhone] = useState('');
 
   useEffect(() => {
     const load = () => {
@@ -85,12 +87,27 @@ const Payments = () => {
 
     try {
       if (paymentModal.kind === 'sale') {
-        await salesApi.recordPayment(paymentModal.record.id, amt);
+        const updatedSale = await salesApi.recordPayment(paymentModal.record.id, amt);
+        await syncWorkspaceFromBackend();
+        success('Payment recorded successfully');
+        const phone =
+          paymentModal.record.customer?.phone ||
+          paymentModal.record.customer?.mobile ||
+          '';
+        setReceiptPhone(phone);
+        setReceiptInfo({
+          customerName: paymentModal.record.customer?.name || 'Customer',
+          amountPaid: amt,
+          remainingAmount:
+            updatedSale?.remainingAmount ??
+            Math.max(0, (Number(paymentModal.record.remainingAmount) || 0) - amt),
+          invoiceNumber: paymentModal.record.invoiceNumber,
+        });
       } else {
         await purchasesApi.recordPayment(paymentModal.record.id, amt);
+        await syncWorkspaceFromBackend();
+        success('Payment recorded successfully');
       }
-      await syncWorkspaceFromBackend();
-      success('Payment recorded successfully');
       setPaymentModal(null);
       setAmountInput('');
     } catch (err) {
@@ -440,6 +457,78 @@ const Payments = () => {
             />
           </div>
         </form>
+      </Modal>
+
+      {/* WhatsApp Payment Receipt Modal */}
+      <Modal
+        open={Boolean(receiptInfo)}
+        onClose={() => setReceiptInfo(null)}
+        title={`Payment Received — #${receiptInfo?.invoiceNumber || ''}`}
+        size="sm"
+        footer={
+          <>
+            <button
+              type="button"
+              className="vd-btn vd-btn-outline"
+              onClick={() => setReceiptInfo(null)}
+            >
+              Done
+            </button>
+            <button
+              type="button"
+              className="vd-btn"
+              style={{ backgroundColor: '#16a34a', color: '#ffffff' }}
+              onClick={() => {
+                const res = openWhatsAppPaymentReceipt({
+                  phone: receiptPhone,
+                  customerName: receiptInfo.customerName,
+                  amountPaid: receiptInfo.amountPaid,
+                  remainingAmount: receiptInfo.remainingAmount,
+                  invoiceNumber: receiptInfo.invoiceNumber,
+                  settings,
+                });
+                if (!res.ok) error(res.reason);
+              }}
+            >
+              <MessageCircle size={15} /> Send Receipt on WhatsApp
+            </button>
+          </>
+        }
+      >
+        {receiptInfo && (
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+            <div className="vd-switch-row">
+              <div className="vd-switch-copy">
+                <strong>{receiptInfo.customerName}</strong>
+                <span>
+                  Paid: {formatCurrency(receiptInfo.amountPaid)} • Remaining:{' '}
+                  {formatCurrency(receiptInfo.remainingAmount)}
+                </span>
+              </div>
+              <span
+                className={`vd-badge ${
+                  receiptInfo.remainingAmount > 0 ? 'vd-badge-warning' : 'vd-badge-success'
+                }`}
+              >
+                {receiptInfo.remainingAmount > 0 ? 'Partial' : 'Cleared'}
+              </span>
+            </div>
+            <div className="vd-field">
+              <label htmlFor="udhaar-receipt-phone">Customer WhatsApp Number</label>
+              <input
+                id="udhaar-receipt-phone"
+                type="tel"
+                maxLength={10}
+                className="vd-input"
+                placeholder="10-digit mobile number"
+                value={receiptPhone}
+                onChange={(e) =>
+                  setReceiptPhone(e.target.value.replace(/\D/g, '').slice(0, 10))
+                }
+              />
+            </div>
+          </div>
+        )}
       </Modal>
     </div>
   );
